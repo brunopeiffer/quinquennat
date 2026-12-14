@@ -1718,7 +1718,10 @@ function conseillerDetaille(before, after, flags, ctx) {
   if (changes.some((c) => c.l.id === "cotpat" && c.d > 0)) emp += tr("La hausse des cotisations patronales rend l'embauche plus chère : les entreprises recrutent moins. ");
   if (pedago) emp += tr("À retenir : quand l'activité accélère, les entreprises embauchent et le chômage baisse ; quand elle ralentit, il monte (c'est la loi d'Okun).");
   S.push({ icon: "trending-up", color: C.mint, t: tr("Croissance et emploi"), c: emp.trim(),
-    verdict: impulse > 3 ? tr("Votre budget a soutenu l'activité, au prix d'un déficit plus lourd.") : impulse < -3 ? tr("Votre budget a freiné l'activité : c'est le prix à payer, à court terme, pour réduire le déficit.") : tr("Votre budget est resté neutre pour l'activité."),
+    verdict: (() => { const dc = after.chomage - before.chomage, ch = fmt(after.chomage, 1);
+      if (impulse > 3) return dc < -0.1 ? tr("Relance : le chômage recule ({a} %), mais le déficit se creuse.", { a: ch }) : tr("Relance : le déficit se creuse, sans recul du chômage pour l'instant ({a} %).", { a: ch });
+      if (impulse < -3) return dc > 0.1 ? tr("Rigueur : le déficit baisse, mais le chômage monte ({a} %).", { a: ch }) : tr("Rigueur : le déficit baisse et l'emploi tient ({a} % de chômage).", { a: ch });
+      return tr("Votre budget est resté neutre pour l'activité."); })(),
     chips: [{ k: tr("Croissance"), id: "croissance", v: `${fmt(after.croissance, 1)} %`, tone: after.croissance >= 1.5 ? "ok" : after.croissance < 0.5 ? "ko" : "mid", dir: before.croissance != null && Math.abs(after.croissance - before.croissance) >= 0.1 ? (after.croissance > before.croissance ? "▲" : "▼") : undefined }, chip(tr("Chômage"), before.chomage, after.chomage, 1, " %", "down", 0.1, "chomage")] });
 
   // 4. Société et opinion
@@ -1749,6 +1752,7 @@ function conseillerDetaille(before, after, flags, ctx) {
 
   // 5. Conseil pour l'an prochain
   const tips = [];
+  if (after.popularite < 25) tips.push(tr("Votre popularité est très basse : évitez les mesures impopulaires (hausses d'impôts pour tous, coupes visibles) et privilégiez celles que l'opinion soutient."));
   if (after.solde < -4) tips.push(tr("Le déficit reste élevé. Pour le réduire, deux voies : augmenter des recettes ou baisser des dépenses. Cherchez celles qui pèsent le moins sur les ménages modestes et sur la croissance."));
   else if (after.solde >= -1) tips.push(tr("Vos comptes sont sains : vous avez de la marge pour investir dans l'avenir (éducation, recherche, transition écologique)."));
   if (after.chomage > before.chomage + 0.2) tips.push(tr("Le chômage monte : évitez d'alourdir le coût du travail et pensez à l'investissement, qui crée des emplois."));
@@ -2965,7 +2969,10 @@ function BudgetScreen({ year, indPrev, baseLevels, levels, setLevels, doctrine, 
         </div>
         <figcaption style={{ fontSize: 12, marginTop: 5, lineHeight: 1.4 }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 600, whiteSpace: "nowrap" }}><span style={{ color: C.mint }}>◀ {tr("Recettes")}</span><span style={{ color: C.coral }}>{tr("Dépenses")} ▶</span></div>
-          <div style={{ color: C.sub, textAlign: "center", marginTop: 2 }}>{soldeTotal < -3.2 ? tr("La balance penche côté dépenses : déficit au-delà de 3 %.") : soldeTotal > -2.8 ? tr("La balance penche côté recettes : déficit sous 3 %.") : tr("La balance est à l'équilibre : déficit de 3 %.")}{moodNow > 0.6 ? " " + tr("La foule applaudit.") : moodNow < -0.6 ? " " + tr("La foule proteste.") : ""}</div>
+          <div style={{ color: C.sub, textAlign: "center", marginTop: 2 }}>
+            {soldeTotal < -3.2 ? tr("Déficit au-delà de 3 % : la balance penche côté dépenses.") : soldeTotal > -2.8 ? tr("Déficit sous 3 % : la balance penche côté recettes.") : tr("Déficit à 3 % : la balance est à l'équilibre.")}
+            {Math.abs(dSolde) >= 0.05 && <> {tr(dSolde > 0 ? "Vos choix le réduisent de {a} pt" : "Vos choix le creusent de {a} pt", { a: fmt(Math.abs(dSolde), 1) })}{moodNow > 1.5 ? tr(" ; la foule applaudit.") : moodNow < -1.5 ? tr(" ; la foule proteste.") : "."}</>}
+          </div>
         </figcaption>
       </figure>
       <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
@@ -3097,31 +3104,6 @@ const EXPLAIN = {
   collectivites: { up: "Plus d'argent pour les communes et les régions : plus de services de proximité (écoles, transports, équipements sportifs…).", down: "Moins d'argent pour les communes et les régions : elles réduisent leurs services ou augmentent les impôts locaux." },
 };
 // Message d'impact structuré : budget / concrètement / bonne nouvelle / mais attention.
-function leverImpactSentence(lever, d) {
-  if (!d) return null;
-  const rec = lever.cat === "rec", up = d > 0, s = Math.sign(d);
-  const eur = Math.abs(d * lever.eurStep) * ECH;
-  const hab = fmt(parHabitant(eur), 0);
-  let budget;
-  if (rec) budget = up ? tr("L'État encaisse environ {a} milliards d'euros de plus par an (≈ {b} € par habitant) : le déficit diminue.", { a: fmt(eur, 0), b: hab }) : tr("L'État perd environ {a} milliards d'euros par an (≈ {b} € par habitant) : le déficit augmente.", { a: fmt(eur, 0), b: hab });
-  else budget = up ? tr("Cela coûte environ {a} milliards d'euros de plus par an (≈ {b} € par habitant) : le déficit augmente.", { a: fmt(eur, 0), b: hab }) : tr("L'État économise environ {a} milliards d'euros par an (≈ {b} € par habitant) : le déficit diminue.", { a: fmt(eur, 0), b: hab });
-  const plus = [], moins = [];
-  // isGood(v) : l'effet "v" (dans le sens du réglage) est-il bon pour le pays ?
-  const sort = (v, goodIfUp, txtUp, txtDown) => {
-    if (!v) return; const effUp = v * s > 0;
-    (effUp === goodIfUp ? plus : moins).push(effUp ? txtUp : txtDown);
-  };
-  sort(lever.cro, true, tr("la croissance accélère"), tr("la croissance ralentit"));
-  sort(lever.cho, false, tr("le chômage augmente"), tr("le chômage recule"));
-  if (lever.fx) {
-    sort(lever.fx.popularite, true, tr("votre popularité monte"), tr("votre popularité baisse"));
-    sort(lever.fx.cohesion, true, tr("la société est plus unie"), tr("le mécontentement grandit"));
-    sort(lever.fx.environnement, true, tr("l'environnement progresse"), tr("l'environnement recule"));
-  }
-  sort(INEG[lever.id], false, tr("les inégalités augmentent"), tr("les inégalités diminuent"));
-  const ex = EXPLAIN[lever.id];
-  return { budget, concret: ex ? (up ? ex.up : ex.down) : "", plus: plus.slice(0, 3), moins: moins.slice(0, 3) };
-}
 // Détecte un écran étroit (mobile) et se met à jour si l'utilisateur tourne l'écran ou redimensionne.
 // Devient « vu » dès que l'élément entre à l'écran (sert à lancer les animations quand le joueur les voit vraiment).
 function useInView(threshold = 0.3) {
@@ -3202,21 +3184,7 @@ function useIsMobile() {
   }, []);
   return m;
 }
-function ImpactBox({ info }) {
-  if (!info) return null;
-  const line = { margin: "0 0 4px" };
-  return (
-    <div style={{ flex: 1 }}>
-      <p style={line}><b>{tr("💶 Budget :")}</b> {info.budget}</p>
-      {info.concret && <p style={line}><b>{tr("👀 Concrètement :")}</b> {info.concret}</p>}
-      {info.plus.length > 0 && <p style={{ ...line, color: "#14532d" }}><b>{tr("👍 Bonne nouvelle :")}</b> {info.plus.join(", ")}.</p>}
-      {info.moins.length > 0 && <p style={{ margin: 0, color: "#8b1c1c" }}><b>{tr("⚠️ Mais attention :")}</b> {info.moins.join(", ")}.</p>}
-    </div>
-  );
-}
 function LeverRow({ lever, level, baseLevel, onChange, verbose = false, pulse = false }) {
-  const isMobile = useIsMobile();
-  const [impactOpen, setImpactOpen] = useState(false);
   const [info, setInfo] = useState(false);
   const rec = lever.cat === "rec";
   const curEur = levEur(lever, baseLevel), newEur = levEur(lever, level);
@@ -3256,24 +3224,12 @@ function LeverRow({ lever, level, baseLevel, onChange, verbose = false, pulse = 
       )}
       {!changed && <div style={{ fontSize: 10.5, color: C.dim, paddingLeft: 25, marginTop: 2 }}>{lever.hint}</div>}
       {/* Mode conseil : message d'impact dans un cadre jaune TRÈS visible */}
-      {verbose && changed && (() => { const info = leverImpactSentence(lever, level - baseLevel); if (!info) return null;
-        const compact = isMobile && !impactOpen;
-        return (
-        <div style={{ display: "flex", gap: 9, alignItems: "flex-start", fontSize: 12.5, color: "#3A2E0A", lineHeight: 1.55, background: C.goldFill, border: `2px solid ${C.gold}`, boxShadow: `0 0 0 3px ${al(C.gold, "33")}`, borderRadius: 10, padding: "11px 13px", marginTop: 9, marginLeft: 25, fontWeight: 500 }}>
-          <Icon n="bulb" size={18} color="#3A2E0A" style={{ flexShrink: 0, marginTop: 1 }} />
-          {compact ? (
-            <div style={{ flex: 1 }}>
-              <p style={{ margin: "0 0 2px" }}><b>{tr("💶 Budget :")}</b> {info.budget}</p>
-              <button onClick={() => setImpactOpen(true)} style={{ background: "none", border: "none", color: "#3A2E0A", textDecoration: "underline", fontWeight: 700, fontSize: 12, cursor: "pointer", padding: "6px 0", minHeight: 40, touchAction: "manipulation" }}>{tr("Voir le détail complet ▾")}</button>
-            </div>
-          ) : (
-            <div style={{ flex: 1 }}>
-              <ImpactBox info={info} />
-              {isMobile && <button onClick={() => setImpactOpen(false)} style={{ background: "none", border: "none", color: "#3A2E0A", textDecoration: "underline", fontWeight: 700, fontSize: 12, cursor: "pointer", padding: "6px 0", minHeight: 40, touchAction: "manipulation" }}>{tr("Réduire ▴")}</button>}
-            </div>
-          )}
+      {verbose && changed && EXPLAIN[lever.id] && (
+        <div style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12.5, color: "#3A2E0A", lineHeight: 1.45, background: C.goldFill, border: `2px solid ${C.gold}`, borderRadius: 10, padding: "8px 11px", margin: "6px 0 2px 25px" }}>
+          <Icon n="bulb" size={16} color="#3A2E0A" style={{ marginTop: 1 }} />
+          <span><b>{tr("Concrètement :")}</b> {tr(level > baseLevel ? EXPLAIN[lever.id].up : EXPLAIN[lever.id].down)}</span>
         </div>
-        ); })()}
+      )}
       {info && <div style={{ fontSize: 11.5, color: C.sub, lineHeight: 1.5, background: C.inset, border: `1px solid ${C.line}`, borderRadius: 8, padding: "8px 10px", marginTop: 6, marginLeft: 25 }}><Icon n="bulb" size={12} color={C.gold} /> {lever.hint}</div>}
     </div>
   );
@@ -3315,7 +3271,7 @@ function reactions(fx) {
   const r = Object.entries(fx).filter(([k, v]) => REACT[k] && Math.abs(v) >= 0.05).map(([k, v]) => {
     const [sc, ok, ko, inv] = REACT[k]; const good = inv ? v < 0 : v > 0;
     return { good, w: Math.abs(v) / sc, text: tr(good ? ok : ko) };
-  }).sort((a, b) => b.w - a.w);
+  }).filter((x) => x.w >= 0.6).sort((a, b) => b.w - a.w);   // un effet minuscule ne fait réagir personne
   return [r.find((x) => x.good), r.find((x) => !x.good)].filter(Boolean);
 }
 function EventScreen({ event, index, total, onChoose }) {
@@ -3356,7 +3312,7 @@ function EventScreen({ event, index, total, onChoose }) {
                 <div key={i} className="qslide" style={{ animationDelay: `${0.15 + i * 0.45}s`, display: "flex", gap: 8, alignItems: "flex-start", background: al(x.good ? C.mint : C.coral, "1A"), border: `1px solid ${al(x.good ? C.mint : C.coral, "55")}`, borderRadius: 10, padding: "9px 12px", color: C.ink, fontSize: 14, lineHeight: 1.45 }}>
                   <PixSprite name={x.good ? "clap" : "horn"} color="#1a1426" pal={x.good ? { y: "#f6c45a" } : { r: "#e0524f", w: "#f2efe6" }} style={{ marginTop: 2 }} /><span>{x.text}</span>
                 </div>
-              )) : <div style={{ color: C.sub, fontSize: 14 }}>{tr("Votre décision passe presque inaperçue.")}</div>; })()}
+              )) : <div style={{ color: C.sub, fontSize: 14 }}>{tr("Peu de remous : les effets de cette décision sont modestes.")}</div>; })()}
             </div>
             <div className="qslide" style={{ animationDelay: "0.9s", marginTop: 10 }}>
               <div style={{ color: C.dim, fontSize: 12, marginBottom: 4 }}>{tr("Les effets exacts de votre choix :")}</div>
@@ -3791,6 +3747,23 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
         </div>
       )}
 
+      {/* Alertes (dont la fin du mandat) et danger de chute : en tête, jamais repliées */}
+      {(() => {
+        const danger = chute ? [] : [
+          ind.popularite <= 15 && tr("Danger : votre popularité est à {a}. À 5, vous serez contraint·e à la démission.", { a: fmt(ind.popularite, 0) }),
+          levelShowsInd("cohesion") && ind.cohesion <= 15 && tr("Danger : la cohésion est à {a}. À 5, le pays devient ingouvernable et votre mandat s'arrête.", { a: fmt(ind.cohesion, 0) }),
+        ].filter(Boolean);
+        const msgs = [...bilan.alerte, ...danger];
+        return msgs.length > 0 && (
+          <div data-alertes="1" style={{ display: "grid", gap: 6, marginBottom: 10 }}>
+            {msgs.map((a, i) => (
+              <div key={i} style={{ display: "flex", gap: 8, alignItems: "flex-start", background: al(C.coral, "22"), border: `2px solid ${C.coral}`, borderRadius: 10, padding: "9px 12px", color: C.ink, fontSize: 13.5, lineHeight: 1.45, fontWeight: 600 }}>
+                <Icon n="alert-triangle" size={18} color={C.coral} style={{ marginTop: 1 }} /><span>{a}</span>
+              </div>
+            ))}
+          </div>
+        );
+      })()}
       <BilanCards ind={ind} indBefore={indBefore} blocks={blocks} />
 
       {tip && (
@@ -3825,7 +3798,6 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
             </div>
             <div style={{ display: "grid", gap: 10 }}>
               {blocks.map((sec) => <ConseilBlock key={sec.t} sec={sec} showSquares={sec.t === "Vos comptes publics" && !!history && history.length > 0} onSquares={onSquares} />)}
-              {bilan.alerte.map((a, i) => <BilanLine key={i} icon="alert-triangle" color={C.coral} label={tr("Alerte")} text={a} />)}
             </div>
           </div>
           <EvolutionFrame history={history} />
@@ -3841,14 +3813,6 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
   );
 }
 
-function BilanLine({ icon, color, label, text }) {
-  return (
-    <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
-      <div style={{ display: "flex", alignItems: "center", gap: 5, minWidth: 82, color, fontSize: 11.5, fontWeight: 500, paddingTop: 1 }}><Icon n={icon} size={14} /> {label}</div>
-      <div style={{ flex: 1, color: C.sub, fontSize: 13, lineHeight: 1.55 }}>{text}</div>
-    </div>
-  );
-}
 
 /* ---------- Tableau récapitulatif (années VALIDÉES uniquement) ---------- */
 // « Chiffres année par année » : tableau TRANSPOSÉ (indicateurs en lignes, années en colonnes) — tient à l'écran sans défilement horizontal
@@ -3935,7 +3899,7 @@ function voterQuotes(ind0, ind1) {
 }
 const ELECTION_ANNONCE = {
   triomphe: "Vous êtes réélu·e triomphalement", reelu: "Vous êtes réélu·e", battu: "Vous êtes battu·e", desavoue: "Vous êtes battu·e",
-  faillite: "Vous n'êtes pas réélu·e", chaos: "Vous n'êtes pas réélu·e", scandale: "Vous quittez le pouvoir",
+  faillite: "Vous n'êtes pas réélu·e", chaos: "Vous n'êtes pas réélu·e", scandale: "Vous quittez le pouvoir", demission: "Vous quittez le pouvoir",
 };
 // Score de l'élection, identique à l'estimation affichée la veille du verdict : cohérent avec le résultat calculé
 function electionShare(ind, sc) {
@@ -4018,15 +3982,16 @@ function Debrief({ game, sc, end, leaderboard, newTrophies = [], onReplay, onHom
   return (
     <div>
       {end.key === "triomphe" && <Confetti />}
+{!game.chute && (
       <div style={{ borderRadius: 16, overflow: "hidden", border: `1px solid ${C.line}`, marginBottom: 12 }}>
         <React.Suspense fallback={<div style={{ aspectRatio: "16 / 9" }} />}>
           <SoireeElectorale mode={electionShare(game.ind, sc).win ? "win" : "lose"} />
         </React.Suspense>
-      </div>
-      {(() => { const { win, share } = electionShare(game.ind, sc); const col = win ? C.mint : C.coral; const catastrophe = ["faillite", "chaos", "scandale"].includes(end.key); return (
+      </div>)}
+      {(() => { const { win, share } = electionShare(game.ind, sc); const col = win ? C.mint : C.coral; const catastrophe = ["faillite", "chaos", "scandale", "demission"].includes(end.key) || !!game.chute; return (
         <div data-annonce="1" style={{ textAlign: "center", padding: "18px 14px", marginBottom: 14, borderRadius: 16, background: al(col, "18"), border: `2px solid ${al(col, "88")}` }}>
-          <div style={{ fontSize: 11.5, letterSpacing: ".1em", textTransform: "uppercase", color: C.dim, marginBottom: 4 }}>{tr("Résultat de l'élection")}</div>
-          <div style={{ fontFamily: "Fraunces,Georgia,serif", fontSize: "clamp(24px, 6.2vw, 34px)", fontWeight: 600, color: col, lineHeight: 1.2 }}>{ELECTION_ANNONCE[end.key] || (win ? tr("Vous êtes réélu·e") : tr("Vous êtes battu·e"))}</div>
+          <div style={{ fontSize: 11.5, letterSpacing: ".1em", textTransform: "uppercase", color: C.dim, marginBottom: 4 }}>{game.chute ? tr("Mandat interrompu") : tr("Résultat de l'élection")}</div>
+          <div style={{ fontFamily: "Fraunces,Georgia,serif", fontSize: "clamp(24px, 6.2vw, 34px)", fontWeight: 600, color: col, lineHeight: 1.2 }}>{game.chute ? tr("Pas d'élection : vous quittez le pouvoir") : ELECTION_ANNONCE[end.key] || (win ? tr("Vous êtes réélu·e") : tr("Vous êtes battu·e"))}</div>
           {!catastrophe && <div style={{ color: C.sub, fontSize: 14, marginTop: 6 }}>{tr("avec")} {fmt(share, 1)} {tr("% des voix")}</div>}
         </div>); })()}
       <div style={{ textAlign: "center", background: al(end.color, "1A"), border: `1px solid ${al(end.color, "66")}`, borderRadius: 16, padding: 22, marginBottom: 16 }}>

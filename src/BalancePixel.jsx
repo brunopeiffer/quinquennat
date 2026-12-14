@@ -6,7 +6,7 @@ import { kit, useScene } from "./pixel.js";
    rec / dep : crans ajoutés (+) ou retirés (−) sur les recettes / les dépenses → piles de pièces / de caisses.
    mood : variation prévue de l'opinion (> 0 la foule applaudit, < 0 elle proteste). Aucun texte dans le dessin. */
 const BW = 320, BH = 110;
-const tilt = (solde) => Math.max(-1, Math.min(1, (-3 - solde) / 3)) * 0.3;   // pleine inclinaison à 3 points de l'équilibre
+const tilt = (solde) => Math.max(-1, Math.min(1, (-3 - solde) / 2)) * 0.34;   // pleine inclinaison à 2 points de l'équilibre
 
 function makeBalance(g, st, anim) {
   const { R, disk, line, mix } = kit(g, 11);
@@ -15,8 +15,8 @@ function makeBalance(g, st, anim) {
     shirt: ["#d9534f", "#4f7fc4", "#f0c04a", "#5aa36b", "#e9e6dd", "#8a5ac4", "#e07a3a"][i % 7],
     skin: ["#f1c9a5", "#d9a06b", "#a8714a", "#7a4a2c"][(i * 3) % 4], hair: ["#2a1c14", "#5b3a22", "#c9a25a", "#1a1a1a"][(i * 5) % 4], ph: i * 0.7,
   }));
-  const coin = (x, y) => { R(x, y + 1, 9, 2, "#b8862e"); R(x, y, 9, 1, "#ffd978"); R(x + 1, y + 1, 7, 1, "#f6c45a"); };
-  const crate = (x, y) => { R(x, y, 8, 6, "#3a5f9a"); R(x, y, 8, 1, "#7fa6d8"); R(x + 1, y + 2, 6, 1, "#2c4a7a"); R(x + 7, y + 1, 1, 5, "#2c4a7a"); };
+  const coin = (x, y) => { R(x, y + 1, 13, 3, "#b8862e"); R(x, y, 13, 1, "#ffd978"); R(x + 1, y + 1, 11, 1, "#f6c45a"); };
+  const crate = (x, y) => { R(x, y, 12, 8, "#3a5f9a"); R(x, y, 12, 1, "#7fa6d8"); R(x + 1, y + 3, 10, 1, "#2c4a7a"); R(x + 11, y + 1, 1, 7, "#2c4a7a"); };
   const person = (p, t, mood) => {
     let { x, y } = p;
     if (mood > 0) y -= Math.max(0, Math.round(Math.sin(t * 7 + p.ph) * 3));   // on saute de joie
@@ -41,21 +41,21 @@ function makeBalance(g, st, anim) {
     const target = tilt(solde);
     anim.a += (target - anim.a) * 0.06;
     const a = anim.a + Math.sin(t * 2.4) * Math.min(0.03, Math.abs(target - anim.a) * 0.6 + 0.006);
-    const cx = 160, cy = 36, L = 74;
+    const cx = 160, cy = 30, L = 92;
     R(cx - 14, 92, 28, 4, "#9a7a2a"); R(cx - 10, 89, 20, 3, "#c79a3a"); R(cx - 2, cy, 4, 56, "#c79a3a"); R(cx - 2, cy, 1, 56, "#e8c25a");
     const ex = Math.round(Math.cos(a) * L), ey = Math.round(Math.sin(a) * L);
     const lx = cx - ex, ly = cy - ey, rx = cx + ex, ry = cy + ey;
     line(g, [[lx, ly], [rx, ry]], "#8a6a20", 3); line(g, [[lx, ly - 1], [rx, ry - 1]], "#e8c25a", 1);
     disk(cx, cy, 4, "#f6c45a"); disk(cx, cy, 2, "#9a7a2a");
     const pan = (px, py, items, draw, col) => {
-      line(g, [[px, py], [px - 14, py + 18]], "#6a6a7a"); line(g, [[px, py], [px + 14, py + 18]], "#6a6a7a");
-      for (let i = 0; i < items; i++) draw(px - 15 + (i % 3) * 10, py + 14 - Math.floor(i / 3) * (draw === coin ? 3 : 6));
-      R(px - 18, py + 18, 36, 2, col); R(px - 16, py + 20, 32, 2, mix(col, "#000000", 0.3));
+      line(g, [[px, py], [px - 22, py + 26]], "#6a6a7a"); line(g, [[px, py], [px + 22, py + 26]], "#6a6a7a");
+      for (let i = 0; i < items; i++) draw(px - 21 + (i % 3) * 14, py + 22 - Math.floor(i / 3) * (draw === coin ? 4 : 8));
+      R(px - 26, py + 26, 52, 3, col); R(px - 23, py + 29, 46, 2, mix(col, "#000000", 0.3));
     };
     const n = (k) => Math.max(1, Math.min(12, 6 + k));
     pan(lx, ly, n(rec), coin, "#8FD1B0");     // à gauche : recettes (vert)
     pan(rx, ry, n(dep), crate, "#C97B7B");    // à droite : dépenses (corail)
-    const m = mood > 0.6 ? 1 : mood < -0.6 ? -1 : 0;
+    const m = mood > 1.5 ? 1 : mood < -1.5 ? -1 : 0;
     for (const p of people) person(p, t, m);
   };
 }
