@@ -3,7 +3,9 @@ const ElyseePixel = React.lazy(() => import("./ElyseePixel.jsx"));
 const RueFrance = React.lazy(() => import("./RueFrance.jsx"));
 const SoireeElectorale = React.lazy(() => import("./SoireeElectorale.jsx"));
 const Vignette = React.lazy(() => import("./Vignette.jsx"));
+import { iconPaths } from "./pixelIcons.js";
 const DetteEnvol = React.lazy(() => import("./DetteEnvol.jsx"));
+const BalancePixel = React.lazy(() => import("./BalancePixel.jsx"));
 
 /* ============================================================
    QUINQUENNAT — À VOUS DE GOUVERNER
@@ -1802,7 +1804,7 @@ function ending(ind, sc) {
   // La réélection exige AUSSI un bilan minimal : la seule popularité ne suffit pas.
   if (ind.popularite >= 38 && sc.total >= 40) return { key: "reelu", title: tr("Réélu·e"), icon: "confetti", color: "var(--c-opport)",
     text: tr("Un bilan contrasté, mais suffisant pour l'emporter au second tour. Gouverner, c'est arbitrer.") };
-  if (sc.total < 40 && ind.popularite >= 38) return { key: "battu", title: tr("Battu·e malgré votre popularité"), icon: "mood-sad", color: "var(--c-intl)",
+  if (sc.total < 40 && ind.popularite >= 45) return { key: "battu", title: tr("Battu·e malgré votre popularité"), icon: "mood-sad", color: "var(--c-intl)",
     text: tr("Vous étiez apprécié·e, mais votre bilan (dette, déficit, emploi) était trop faible : les électeurs ont voulu du concret. L'immobilisme ne paie pas.") };
   if (ind.popularite >= 28) return { key: "battu", title: tr("Battu·e au second tour"), icon: "mood-sad", color: "var(--c-intl)",
     text: tr("Malgré des réformes, l'opinion a préféré tourner la page. Les efforts budgétaires paient rarement à court terme.") };
@@ -1818,7 +1820,7 @@ function expliquerFin(game) {
   const avgSolde = h.reduce((s, r) => s + r.ind.solde, 0) / h.length;
   const detteDelta = last.dette - DETTE0;
   const p = [];
-  p.push(tr("{a}, votre déficit moyen a été de {b} % du PIB", { a: h.length < YEARS ? tr("Votre mandat s'est arrêté au bout de {a} an{b} sur {c}. Sur cette période", { a: h.length, b: h.length > 1 ? "s" : "", c: YEARS }) : tr("Sur {a} ans", { a: YEARS }), b: fmt(avgSolde, 1) }));
+  p.push(tr("{a}, votre déficit moyen a été de {b} % du PIB ({c} % la dernière année)", { c: fmt(last.solde, 1), a: h.length < YEARS ? tr("Votre mandat s'est arrêté au bout de {a} an{b} sur {c}. Sur cette période", { a: h.length, b: h.length > 1 ? "s" : "", c: YEARS }) : tr("Sur {a} ans", { a: YEARS }), b: fmt(avgSolde, 1) }));
   p.push(detteDelta > 2 ? tr("la dette est passée de {a} % à {b} % (+{c} points)", { a: fmt(DETTE0, 0), b: fmt(last.dette, 0), c: fmt(detteDelta, 0) }) : detteDelta < -2 ? tr("la dette a reculé de {a} % à {b} %", { a: fmt(DETTE0, 0), b: fmt(last.dette, 0) }) : tr("la dette est restée stable ({a} %)", { a: fmt(last.dette, 0) }));
   p.push(last.chomage < 7 ? tr("le chômage a baissé à {a} %", { a: fmt(last.chomage, 1) }) : last.chomage > 9 ? tr("le chômage a grimpé à {a} %", { a: fmt(last.chomage, 1) }) : tr("le chômage s'établit à {a} %", { a: fmt(last.chomage, 1) }));
   if (last.integrite < 40) p.push(tr("et votre intégrité, entamée ({a}/100), a nourri les scandales", { a: fmt(last.integrite, 0) }));
@@ -1902,37 +1904,18 @@ const C = {
 // Ajoute de la transparence à une couleur. Fonctionne avec une variable CSS (« var(--gold) »), où l'on ne peut PAS
 // coller un suffixe hexadécimal (« var(--gold)22 » est invalide et le navigateur ignore alors toute la déclaration).
 const al = (c, hex) => (String(c).startsWith("var(") ? `color-mix(in srgb, ${c} ${Math.round((parseInt(hex, 16) / 255) * 100)}%, transparent)` : c + hex);
-/* Police d'icônes (Tabler) : si elle ne se charge pas (réseau bloqué, aperçu intégré d'une application…),
-   on affiche un caractère de secours pour les icônes essentielles, et rien pour les autres, plutôt que des
-   carrés ou des signes étrangers. */
-let ICON_FONT = "pending", ICON_STARTED = false;
-const iconListeners = new Set();
-function setIconFont(v) { ICON_FONT = v; iconListeners.forEach((fn) => fn(v)); }
-function startIconCheck() {
-  if (ICON_STARTED) return; ICON_STARTED = true;
-  if (typeof document === "undefined" || !document.fonts || !document.fonts.load) { setIconFont("ok"); return; }
-  let tries = 0;
-  const attempt = () => {
-    document.fonts.load('16px "tabler-icons"').then((f) => {
-      if (f && f.length) setIconFont("ok");
-      else retry();
-    }).catch(retry);
-  };
-  const retry = () => { tries++; if (tries === 8) setIconFont("fail"); if (tries < 28) setTimeout(attempt, tries < 8 ? 600 : 3000); };
-  attempt();
-}
-const ICON_FALLBACK = { "help-circle": "?", "chevron-down": "▾", "chevron-up": "▴", "arrow-right": "→", "arrow-left": "←", "circle-check": "✓", "circle-x": "✕", "info-circle": "i", "player-play": "▶", "refresh": "↻", "alert-triangle": "!" };
-function useIconFont() {
-  const [st, setSt] = useState(ICON_FONT);
-  useEffect(() => { startIconCheck(); iconListeners.add(setSt); setSt(ICON_FONT); return () => { iconListeners.delete(setSt); }; }, []);
-  return st;
-}
+// Icônes de l'interface en pixel art (grilles dans pixelIcons.js) : pixels nets, taille multiple d'un demi-pixel
 const Icon = ({ n, size = 18, color, style }) => {
-  const st = useIconFont();
-  if (st === "ok") return <i className={"ti ti-" + n} style={{ fontSize: size, color, lineHeight: 1, ...style }} aria-hidden="true" />;
-  const fb = ICON_FALLBACK[n];
-  if (st === "fail" && fb) return <span aria-hidden="true" style={{ fontSize: Math.max(11, Math.round(size * 0.85)), color, lineHeight: 1, fontWeight: 700, display: "inline-block", minWidth: Math.round(size * 0.6), textAlign: "center", ...style }}>{fb}</span>;
-  return null;
+  const d = iconPaths(n);
+  if (!d) { if (import.meta.env.DEV) console.warn("Icône pixel manquante :", n); return null; }
+  const cell = Math.max(1.5, Math.round(size / 9 * 2) / 2), box = cell * 9;
+  return (
+    <svg aria-hidden="true" width={box} height={box} viewBox="0 0 9 9" shapeRendering="crispEdges" fill={color || "currentColor"}
+      style={{ display: "inline-block", verticalAlign: "-0.18em", flexShrink: 0, ...style }}>
+      {d["+"] && <path d={d["+"]} opacity="0.45" />}
+      <path d={d["#"]} />
+    </svg>
+  );
 };
 
 // Métadonnées d'affichage des indicateurs
@@ -2103,7 +2086,7 @@ function Note({ text }) {
   return (
     <div style={{ marginTop: 6 }}>
       <button onClick={() => setOpen(!open)} style={{ background: "transparent", border: "none", color: C.gold, fontSize: 11.5, cursor: "pointer", padding: "10px 0", margin: "-10px 0", minHeight: 40, touchAction: "manipulation", display: "flex", alignItems: "center", gap: 4 }}>
-        <Icon n="bulb" size={13} /> {tr("Le saviez-vous ?")} {open ? "▲" : "▼"}
+        <PixSprite name="bulb" color="#1a1426" pal={{ y: "#f6c45a", w: "#fff6d0", g: "#8d89a6" }} /> {tr("Le saviez-vous ?")} {open ? "▲" : "▼"}
       </button>
       <Collapse open={open}><div style={{ marginTop: 5, fontSize: 12, color: C.sub, lineHeight: 1.55, background: C.inset, border: `1px solid ${C.line}`, borderRadius: 8, padding: "8px 10px" }}>{text}</div></Collapse>
     </div>
@@ -2840,11 +2823,22 @@ function BudgetSquares({ history, levels, year, view: initialView = "postes", fo
 }
 
 /* ---------- Guidage pas à pas (année conseil et 1re année de mandat) ---------- */
-function BudgetGuide({ steps, tab, setTab, note, onValidate }) {
+function BudgetGuide({ steps, tab, setTab, note, onValidate, compact }) {
   const [open, setOpen] = useState(true);
   const done = steps.filter((s) => s.done).length;
   const cur = Math.max(0, steps.findIndex((s) => !s.done));
   const st = steps[cur];
+  // Sur téléphone : l'étape en cours seule, pour que les leviers soient visibles dès le premier écran
+  if (compact) return (
+    <div data-guide-compact="1" style={{ background: al(C.gold, "1A"), border: `2px solid ${C.gold}`, borderRadius: 12, padding: "10px 12px", marginBottom: 10 }}>
+      <div style={{ color: C.gold, fontSize: 11.5, fontWeight: 700, textTransform: "uppercase", letterSpacing: ".06em" }}>{tr("Étape")} {cur + 1} {tr("sur")} {steps.length}</div>
+      <div style={{ color: C.ink, fontSize: 17, fontWeight: 700, margin: "2px 0", fontFamily: "Fraunces,serif" }}>{st.title}</div>
+      <div style={{ color: C.sub, fontSize: 13.5, lineHeight: 1.5 }}>{st.sub}</div>
+      {st.go && st.go.tab !== tab && (
+        <button onClick={() => setTab(st.go.tab)} style={{ marginTop: 8, background: C.goldFill, color: "var(--on-accent)", border: "none", borderRadius: 9, padding: "8px 14px", fontSize: 14, fontWeight: 700, cursor: "pointer", minHeight: 42, touchAction: "manipulation" }}>{st.go.label} →</button>
+      )}
+    </div>
+  );
   return (
     <div style={{ background: C.card2, border: `2px solid ${C.gold}`, borderRadius: 14, padding: "14px 16px", marginBottom: 12, boxShadow: `0 0 0 4px ${al(C.gold, "1A")}` }}>
       <button onClick={() => setOpen(!open)} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: 0, minHeight: 32, touchAction: "manipulation" }}>
@@ -2895,6 +2889,7 @@ function BudgetScreen({ year, indPrev, baseLevels, levels, setLevels, doctrine, 
   const list = LEVERS.filter((l) => l.cat === tab && inFilter(l));
   const isMobile = useIsMobile();
   const [expanded, setExpanded] = useState(false);
+  const [calcOpen, setCalcOpen] = useState(false);
   useEffect(() => { setExpanded(false); }, [tab]); // on replie à nouveau en changeant d'onglet
   const collapse = isMobile && !conseil && list.length > 4 && !expanded;
   const visibleList = collapse ? list.slice(0, 4) : list;
@@ -2912,6 +2907,9 @@ function BudgetScreen({ year, indPrev, baseLevels, levels, setLevels, doctrine, 
   const taux0 = computeMoyen(taux, marche0, indPrev.dette, base0.ind.solde);
   const solde0 = base0.ind.solde - taux0 * indPrev.dette / 100;
   const dSolde = soldeTotal - solde0;
+  // Pour la balance pixel : crans modifiés par catégorie, et réaction prévue de l'opinion par rapport à « sans changement »
+  const steps = (cat) => LEVERS.filter((l) => l.cat === cat && inFilter(l)).reduce((a, l) => a + (levels[l.id] || 0) - (baseLevels[l.id] || 0), 0);
+  const moodNow = (preview.ind.popularite - base0.ind.popularite) + ((preview.ind.cohesion ?? 0) - (base0.ind.cohesion ?? 0)) / 2;
   // Guidage : étapes cochées au fur et à mesure des actions du joueur
   const guided = conseil || (year === 1 && !CHAIN_MODE);   // le guidage ne se rejoue pas dans un mandat enchaîné
   const changedIn = (cat) => LEVERS.some((l) => l.cat === cat && inFilter(l) && (levels[l.id] || 0) !== (baseLevels[l.id] || 0));
@@ -2934,12 +2932,12 @@ function BudgetScreen({ year, indPrev, baseLevels, levels, setLevels, doctrine, 
   return (
     <div>
       <ScreenTitle icon="wallet" title={conseil ? tr("Le dernier budget du président") : tr("Budget {a}", { a: BASE_YEAR + year })} sub={conseil ? tr("Année conseil (ne compte pas) — aidez le président sortant avec quelques leviers clés.") : tr("Année {a}/{b} — ajustez par crans. Les taux se conservent d'une année sur l'autre.", { a: year, b: YEARS })} />
-      {guided && <BudgetGuide steps={guideSteps} tab={tab} setTab={setTab} onValidate={handleValider} note={conseil
+      {guided && <BudgetGuide compact={isMobile} steps={guideSteps} tab={tab} setTab={setTab} onValidate={handleValider} note={conseil
         ? <>{tr("Le budget part avec")} <b style={{ color: C.coral }}>{fmt(-START.solde, 1)} {tr("% de déficit")}</b>{tr(". Essayez de le réduire — mais attention, tout choix a un coût social.")}</>
         : tr("Les leviers sont tous ici, et un cadre jaune explique l'effet de chaque décision. Dès la 2ᵉ année, vous jouez sans filet !")} />}
       {/* Barre de résultat en direct : reste visible pendant le défilement */}
-      <div style={{ position: "sticky", top: 0, zIndex: 20, marginBottom: 10, padding: "8px 10px", background: C.card2, border: `1px solid ${C.line}`, borderRadius: 10, boxShadow: "0 6px 16px rgba(0,0,0,.28)" }}>
-        {guided && (() => { const i = Math.max(0, guideSteps.findIndex((g) => !g.done)); return (
+      <div style={{ position: "sticky", top: isMobile ? 56 : 0, zIndex: 20, marginBottom: 10, padding: "8px 10px", background: C.card2, border: `1px solid ${C.line}`, borderRadius: 10, boxShadow: "0 6px 16px rgba(0,0,0,.28)" }}>
+        {guided && !isMobile && (() => { const i = Math.max(0, guideSteps.findIndex((g) => !g.done)); return (
           <div style={{ marginBottom: 6, paddingBottom: 6, borderBottom: `1px solid ${C.line}`, color: C.gold, fontSize: 13.5, fontWeight: 700 }}>{tr("👉 Étape")} {i + 1}/{guideSteps.length}{LANG === "fr" ? " : " : ": "}{guideSteps[i].title}</div>
         ); })()}
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
@@ -2959,6 +2957,17 @@ function BudgetScreen({ year, indPrev, baseLevels, levels, setLevels, doctrine, 
           </div>
         )}
       </div>
+      <figure data-balance="1" style={{ margin: "0 0 12px" }}>
+        <div style={{ borderRadius: 12, overflow: "hidden", border: `1px solid ${C.line}` }}>
+          <React.Suspense fallback={<div style={{ aspectRatio: "320 / 110" }} />}>
+            <BalancePixel solde={soldeTotal} rec={steps("rec")} dep={steps("dep")} mood={moodNow} />
+          </React.Suspense>
+        </div>
+        <figcaption style={{ fontSize: 12, marginTop: 5, lineHeight: 1.4 }}>
+          <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 600, whiteSpace: "nowrap" }}><span style={{ color: C.mint }}>◀ {tr("Recettes")}</span><span style={{ color: C.coral }}>{tr("Dépenses")} ▶</span></div>
+          <div style={{ color: C.sub, textAlign: "center", marginTop: 2 }}>{soldeTotal < -3.2 ? tr("La balance penche côté dépenses : déficit au-delà de 3 %.") : soldeTotal > -2.8 ? tr("La balance penche côté recettes : déficit sous 3 %.") : tr("La balance est à l'équilibre : déficit de 3 %.")}{moodNow > 0.6 ? " " + tr("La foule applaudit.") : moodNow < -0.6 ? " " + tr("La foule proteste.") : ""}</div>
+        </figcaption>
+      </figure>
       <div style={{ display: "flex", gap: 6, marginBottom: 10 }}>
         {[["rec", tr("Recettes"), C.mint, 1, anyRec], ["dep", tr("Dépenses"), C.coral, 2, anyDep]].map(([id, lab, col, num, stepDone]) => {
           const active = tab === id;
@@ -2975,10 +2984,9 @@ function BudgetScreen({ year, indPrev, baseLevels, levels, setLevels, doctrine, 
           ); })}
       </div>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, alignItems: "center", fontSize: 11.5, color: C.dim, margin: "0 0 8px" }}>
-        <span>{tr("Code couleur des effets :")}</span>
-        <span style={{ color: C.mint, fontWeight: 600 }}>{tr("■ vert = améliore la situation du pays")}</span>
-        <span style={{ color: C.coral, fontWeight: 600 }}>{tr("■ rouge = la dégrade")}</span>
-        <span>{tr("(la flèche indique si l'indicateur monte ↑ ou baisse ↓)")}</span>
+        <span style={{ color: C.mint, fontWeight: 600 }}>{tr("■ vert = mieux pour le pays")}</span>
+        <span style={{ color: C.coral, fontWeight: 600 }}>{tr("■ rouge = moins bien")}</span>
+        {!isMobile && <span>{tr("(la flèche indique si l'indicateur monte ↑ ou baisse ↓)")}</span>}
       </div>
       <div style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 12, padding: "2px 12px" }}>
         {visibleList.map((l, idx) => (
@@ -3013,12 +3021,17 @@ function BudgetScreen({ year, indPrev, baseLevels, levels, setLevels, doctrine, 
           <PreviewChip label={tr("Croissance")} value={`${preview.ind.croissance > 0 ? "+" : ""}${fmt(preview.ind.croissance, 1)} %`} delta={preview.ind.croissance - startYear(indPrev, year, doctrine).croissance} />
           <PreviewChip label={tr("Chômage")} value={`${fmt(preview.ind.chomage, 1)} %`} delta={-(preview.ind.chomage - indPrev.chomage)} />
         </div>
+        <button data-calc-toggle="1" onClick={() => setCalcOpen(!calcOpen)} aria-expanded={calcOpen} style={{ display: "block", margin: "8px auto 0", background: "none", border: "none", color: C.dim, fontSize: 12, cursor: "pointer", textDecoration: "underline", minHeight: 36, touchAction: "manipulation" }}>
+          {tr("Comment ce solde est-il calculé ?")} {calcOpen ? "▴" : "▾"}
+        </button>
+        <Collapse open={calcOpen}>
         <div style={{ fontSize: 11.5, color: C.sub, marginTop: 8, textAlign: "center", background: C.inset, border: `1px solid ${C.line}`, borderRadius: 8, padding: "7px 10px" }}>
           {tr("Solde primaire")} <b style={{ fontFamily: "monospace" }}>{fmt(soldePrimaire, 1)} %</b> {tr("− charge de la dette")} <b style={{ fontFamily: "monospace", color: C.coral }}>{fmt(chargePct, 1)} %</b> (≈ {fmt(chargeMd)} {tr("Md€ ; taux moyen")} {fmt(tauxPrev, 2)} {tr("%, nouveaux emprunts à")} {fmt(marcheNext, 1)} {tr("%) = solde total")} <b style={{ fontFamily: "monospace", color: soldeTotal < -3 ? C.coral : C.gold }}>{fmt(soldeTotal, 1)} %</b>
-        </div>
-        <div style={{ fontSize: 11, color: C.dim, marginTop: 6, textAlign: "center" }}>
+          </div>
+          <div style={{ fontSize: 11, color: C.dim, marginTop: 6, textAlign: "center" }}>
           {tr("Dette")} {fmt(indPrev.dette, 0)} % → <b style={{ color: detteMonte ? C.coral : C.mint }}>{fmt(detteProjetee, 0)} %</b> {tr("en fin de mandat si vous gardez ce cap.")}
-        </div>
+          </div>
+        </Collapse>
         {(alerteDeficit || alerteDette) && (
           <div style={{ marginTop: 10, background: C.coralBg, border: `1px solid ${al(C.coral, "66")}`, borderRadius: 9, padding: "9px 12px", color: C.coral, fontSize: 12.5, display: "flex", alignItems: "flex-start", gap: 8 }}>
             <Icon n="alert-triangle" size={16} style={{ flexShrink: 0, marginTop: 1 }} />
@@ -3268,11 +3281,50 @@ function LeverRow({ lever, level, baseLevel, onChange, verbose = false, pulse = 
 const stepBtn = { width: 40, height: 40, borderRadius: 8, border: `1px solid ${C.line}`, background: C.inset, color: C.ink, fontSize: 19, fontWeight: 600, cursor: "pointer", lineHeight: 1, touchAction: "manipulation" };
 
 /* ---------- Écran Événements ---------- */
+/* Sprite pixel art : chaque caractère de la grille est une couleur de la palette (« . » = transparent) */
+const SPRITES = {
+  up: ["...#...", "..###..", ".#####.", "#######", "..###..", "..###..", "..###.."],
+  down: ["..###..", "..###..", "..###..", "#######", ".#####.", "..###..", "...#..."],
+  clap: ["....##..", "...#yy#.", "...#yy#.", ".##yyyy#", "#yyyyyy#", "#yyyyyy#", "#yyyyy#.", ".#####.."],
+  horn: ["......#.", "....##r#", ".###rrr#", "#wwwrrr#", "#wwwrrr#", ".###rrr#", "..#.##r#", "..#...#."],
+  warn: ["...y...", "..yyy..", "..yky..", ".yykyy.", ".yyyyy.", "yyykyyy", "yyyyyyy"],
+  bulb: ["..###..", ".#yyy#.", "#yyywy#", "#yyyyy#", ".#yyy#.", "..#y#..", "..ggg..", "..ggg.."],
+};
+function PixSprite({ name, color = "currentColor", px = 2, pal = {}, style }) {
+  const rows = SPRITES[name], P = { "#": color, ...pal };
+  return (
+    <svg aria-hidden="true" width={rows[0].length * px} height={rows.length * px} viewBox={`0 0 ${rows[0].length} ${rows.length}`} shapeRendering="crispEdges" style={{ flexShrink: 0, verticalAlign: "middle", ...style }}>
+      {rows.flatMap((r, y) => [...r].map((ch, x) => ch !== "." && <rect key={x + "-" + y} x={x} y={y} width="1" height="1" fill={P[ch] || color} />))}
+    </svg>
+  );
+}
+const REACT = {   // [échelle d'un effet « marquant », réaction si bon pour le pays, réaction si mauvais] ; les clés « baisse = mieux » sont marquées inv
+  popularite: [3, "Les sondages vous sont favorables.", "Votre cote baisse dans les sondages."],
+  cohesion: [3, "Syndicats et associations saluent la décision.", "Les syndicats appellent à manifester."],
+  croissance: [0.3, "Les chefs d'entreprise applaudissent.", "Les entreprises redoutent un coup de frein."],
+  solde: [0.3, "Bercy se réjouit : le déficit recule.", "Bercy s'inquiète du coût pour les finances publiques."],
+  soldeDur: [0.3, "Bercy se réjouit : le déficit recule, et durablement.", "Bercy s'inquiète : cette dépense pèsera chaque année."],
+  integrite: [3, "La presse salue votre intégrité.", "La presse s'interroge : un soupçon de complaisance s'installe."],
+  environnement: [3, "Les écologistes applaudissent.", "Les écologistes dénoncent un recul."],
+  chomage: [0.3, "Les embauches devraient suivre.", "Des emplois sont menacés.", true],
+  inflation: [0.3, "Les prix devraient se calmer.", "Les consommateurs craignent une hausse des prix.", true],
+  dette: [1, "La dette recule.", "La dette s'alourdit.", true],
+  inegalites: [2, "Les ménages modestes y gagnent.", "Les écarts entre riches et pauvres se creusent.", true],
+};
+function reactions(fx) {
+  const r = Object.entries(fx).filter(([k, v]) => REACT[k] && Math.abs(v) >= 0.05).map(([k, v]) => {
+    const [sc, ok, ko, inv] = REACT[k]; const good = inv ? v < 0 : v > 0;
+    return { good, w: Math.abs(v) / sc, text: tr(good ? ok : ko) };
+  }).sort((a, b) => b.w - a.w);
+  return [r.find((x) => x.good), r.find((x) => !x.good)].filter(Boolean);
+}
 function EventScreen({ event, index, total, onChoose }) {
   const t = TYPES[event.type];
   // Choisir PUIS confirmer : un seul bouton de validation, pour que l'élève comprenne qu'il tranche entre les propositions
   const [sel, setSel] = useState(null);
   const [nudge, setNudge] = useState(false);
+  const [done, setDone] = useState(null);   // choix validé : on montre la réaction avant de passer à la suite
+  useEffect(() => { if (done) document.querySelector("[data-reaction]")?.scrollIntoView({ behavior: "smooth", block: "center" }); }, [done]);
   const confirmRef = React.useRef(null);
   const pick = (i) => { setSel(i); setNudge(false); setTimeout(() => confirmRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60); };
   const letter = (i) => "ABCDEF"[i];
@@ -3295,6 +3347,29 @@ function EventScreen({ event, index, total, onChoose }) {
         <p style={{ margin: "0 0 14px", color: C.sub, fontSize: 13.5, lineHeight: 1.6 }}>{event.desc}</p>
         {event.contexte && <HistContext text={event.contexte} label={event.prosp ? (event.crise ? tr("Pourquoi cette crise ?") : tr("Pourquoi ce scénario ?")) : undefined} />}
         {/* Consigne claire */}
+{done ? (
+          <div data-reaction="1" style={{ clear: "both" }}>
+            <div style={{ color: C.dim, fontSize: 12, textTransform: "uppercase", letterSpacing: ".06em" }}>{tr("Votre décision")}</div>
+            <div style={{ color: C.ink, fontSize: 16, fontWeight: 600, margin: "2px 0 10px" }}>{done.label}</div>
+            <div style={{ display: "grid", gap: 6 }}>
+              {(() => { const rs = reactions(done.fx); return rs.length ? rs.map((x, i) => (
+                <div key={i} className="qslide" style={{ animationDelay: `${0.15 + i * 0.45}s`, display: "flex", gap: 8, alignItems: "flex-start", background: al(x.good ? C.mint : C.coral, "1A"), border: `1px solid ${al(x.good ? C.mint : C.coral, "55")}`, borderRadius: 10, padding: "9px 12px", color: C.ink, fontSize: 14, lineHeight: 1.45 }}>
+                  <PixSprite name={x.good ? "clap" : "horn"} color="#1a1426" pal={x.good ? { y: "#f6c45a" } : { r: "#e0524f", w: "#f2efe6" }} style={{ marginTop: 2 }} /><span>{x.text}</span>
+                </div>
+              )) : <div style={{ color: C.sub, fontSize: 14 }}>{tr("Votre décision passe presque inaperçue.")}</div>; })()}
+            </div>
+            <div className="qslide" style={{ animationDelay: "0.9s", marginTop: 10 }}>
+              <div style={{ color: C.dim, fontSize: 12, marginBottom: 4 }}>{tr("Les effets exacts de votre choix :")}</div>
+              <ChoiceFx fx={done.fx} />
+            </div>
+            {done.note && <div className="qslide" style={{ animationDelay: "1.2s", marginTop: 10, fontSize: 13, color: C.sub, lineHeight: 1.55, background: C.inset, border: `1px solid ${C.line}`, borderRadius: 8, padding: "8px 10px" }}><PixSprite name="bulb" color="#1a1426" pal={{ y: "#f6c45a", w: "#fff6d0", g: "#8d89a6" }} style={{ verticalAlign: -3 }} /> <b style={{ color: C.gold, fontWeight: 600 }}>{tr("Le saviez-vous ?")}</b> {done.note}</div>}
+            <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
+              <button autoFocus onClick={() => onChoose(done)} style={{ background: C.goldFill, color: C.onAccent, border: "none", borderRadius: 10, padding: "12px 20px", fontSize: 15, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 7, minHeight: 46, touchAction: "manipulation" }}>
+                {index + 1 < total ? tr("Événement suivant") : tr("Continuer")} <Icon n="arrow-right" size={16} />
+              </button>
+            </div>
+          </div>
+        ) : (<>
         <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.gold, fontSize: 17, fontWeight: 700, marginBottom: 2 }}>
           <Icon n="help-circle" size={20} /> {tr("Que décidez-vous ?")}
         </div>
@@ -3311,22 +3386,30 @@ function EventScreen({ event, index, total, onChoose }) {
           <span style={{ fontSize: 13, fontWeight: sel != null || nudge ? 600 : 400, color: nudge ? C.coral : sel != null ? C.gold : C.dim }}>
             {sel != null ? tr("Votre choix : {a}. Vous pouvez encore changer d'avis.", { a: letter(sel) }) : nudge ? tr("Touchez d'abord une proposition ci-dessus.") : tr("Aucune proposition choisie pour l'instant.")}
           </span>
-          <button onClick={() => (sel == null ? setNudge(true) : onChoose(event.choices[sel]))} className={sel != null ? "qhint" : ""}
+          <button onClick={() => (sel == null ? setNudge(true) : setDone(event.choices[sel]))} className={sel != null ? "qhint" : ""}
             style={{ background: C.goldFill, color: C.onAccent, border: "none", borderRadius: 10, padding: "12px 20px", fontSize: 15, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 7, minHeight: 46, opacity: sel != null ? 1 : 0.5, touchAction: "manipulation" }}>
             {tr("Valider mon choix")} <Icon n="arrow-right" size={16} />
           </button>
         </div>
+        </>)}
       </div>
     </div>
   );
 }
-function ChoiceRow({ choice, letter, selected, onSelect }) {
-  const fxChips = Object.entries(choice.fx).filter(([, v]) => Math.abs(v) >= 0.05).map(([k, v]) => {   // un effet nul ou quasi nul (« 0,0 », « −0,0 ») n'est pas affiché
+function fxChipsOf(fx, exact) {
+  return Object.entries(fx).filter(([, v]) => Math.abs(v) >= 0.05).map(([k, v]) => {   // un effet nul ou quasi nul (« 0,0 », « −0,0 ») n'est pas affiché
     const m = k === "soldeDur" ? { label: tr("Solde (chaque année)") } : IND_META.find((x) => x.id === k); if (!m) return null;
     const vv = k === "inegalites" ? -v : v; // l'indicateur affiché est l'ÉGALITÉ : sens inversé
     const good = ["chomage", "dette", "inflation"].includes(k) ? vv < 0 : vv > 0;
-    return <span key={k} style={{ fontSize: 10.5, fontFamily: "monospace", color: good ? C.mint : C.coral, background: C.inset, padding: "1px 6px", borderRadius: 5, border: `1px solid ${C.line}` }}>{m.label} {vv > 0 ? "+" : ""}{fmt(vv, 1)}</span>;
+    if (exact) return <span key={k} style={{ fontSize: 10.5, fontFamily: "monospace", color: good ? C.mint : C.coral, background: C.inset, padding: "1px 6px", borderRadius: 5, border: `1px solid ${C.line}` }}>{m.label} {vv > 0 ? "+" : ""}{fmt(vv, 1)}</span>;
+    // Avant de choisir : seulement le sens (et deux flèches si l'effet est fort), les chiffres sont révélés après
+    const strong = REACT[k] && Math.abs(v) / REACT[k][0] >= 2, dir = vv > 0 ? "up" : "down", col = good ? C.mint : C.coral;
+    return <span key={k} aria-label={`${m.label} ${vv > 0 ? tr("en hausse") : tr("en baisse")}${strong ? tr(", nettement") : ""}`} style={{ display: "inline-flex", alignItems: "center", gap: 4, fontSize: 11.5, color: col, background: C.inset, padding: "2px 7px", borderRadius: 5, border: `1px solid ${C.line}` }}>{m.label} <PixSprite name={dir} color={col} />{strong && <PixSprite name={dir} color={col} />}</span>;
   }).filter(Boolean);
+}
+function ChoiceFx({ fx }) { return <div style={{ display: "flex", flexWrap: "wrap", gap: 5 }}>{fxChipsOf(fx, true)}</div>; }
+function ChoiceRow({ choice, letter, selected, onSelect }) {
+  const fxChips = fxChipsOf(choice.fx, false);
   return (
     <div role="radio" aria-checked={selected} tabIndex={0} onClick={onSelect} onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onSelect(); } }}
       style={{ cursor: "pointer", background: selected ? al(C.gold, "1A") : C.inset, border: `2px solid ${selected ? C.gold : C.line}`, borderRadius: 12, padding: "12px 13px", touchAction: "manipulation", transition: "border-color .15s, background .15s" }}>
@@ -3337,7 +3420,7 @@ function ChoiceRow({ choice, letter, selected, onSelect }) {
       <div style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: 8, paddingLeft: 36 }}>{fxChips}</div>
       {(choice.fx.integrite || 0) <= -5 && (
         <div style={{ marginTop: 7, paddingLeft: 36, fontSize: 11, color: "var(--c-ethique)", display: "flex", alignItems: "center", gap: 5 }}>
-          <Icon n="alert-triangle" size={13} /> {tr("Entame fortement votre intégrité — risque de scandale plus tard.")}
+          <PixSprite name="warn" pal={{ y: "#e8b25a", k: "#1a1426" }} /> {tr("Entame fortement votre intégrité — risque de scandale plus tard.")}
         </div>
       )}
       <div style={{ paddingLeft: 36 }} onClick={(e) => e.stopPropagation()}>{choice.note && <Note text={choice.note} />}</div>
@@ -3931,6 +4014,7 @@ function Election({ game, onReveal }) {
 function Debrief({ game, sc, end, leaderboard, newTrophies = [], onReplay, onHome, chainNext = null, onContinue }) {
   const podium = [...(leaderboard || [])].sort((a, b) => b.score - a.score);
   const wonNew = TROPHIES.filter((t) => newTrophies.includes(t.id));
+  const [lecon, setLecon] = useState(false);
   return (
     <div>
       {end.key === "triomphe" && <Confetti />}
@@ -3988,19 +4072,25 @@ function Debrief({ game, sc, end, leaderboard, newTrophies = [], onReplay, onHom
           </div>
         </div>
       )}
-      <div style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 12, padding: 16, marginBottom: 16 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 7, color: C.ink, fontSize: 15, fontWeight: 500, marginBottom: 12 }}><Icon n="school" size={18} color={C.gold} /> {tr("Le bilan pédagogique de votre mandat")}</div>
-        <div style={{ display: "grid", gap: 13 }}>
-          {leconDetaillee(game).map((s, i) => (
-            <div key={i}>
-              <div style={{ color: C.gold, fontSize: 13, fontWeight: 600, marginBottom: 3 }}>{s.t}</div>
-              <div style={{ color: C.sub, fontSize: 13, lineHeight: 1.6 }}>{s.c}</div>
-            </div>
-          ))}
-        </div>
-      </div>
       <HistoryComparison game={game} />
-      <DecisionsRecap decisions={game.decisions} />
+      <button data-lecon-toggle="1" onClick={() => setLecon(!lecon)} aria-expanded={lecon}
+        style={{ width: "100%", minHeight: 48, display: "flex", alignItems: "center", gap: 8, background: C.card, border: `1px solid ${al(C.gold, "66")}`, borderRadius: 12, padding: "10px 14px", color: C.ink, fontSize: 15, fontWeight: 500, cursor: "pointer", textAlign: "left", marginBottom: lecon ? 0 : 16, touchAction: "manipulation" }}>
+        <Icon n="school" size={18} color={C.gold} /> {tr("Le bilan pédagogique de votre mandat")}
+        <span style={{ marginLeft: "auto", color: C.dim, fontSize: 12.5, whiteSpace: "nowrap" }}>{lecon ? "▴" : tr("Lire ▾")}</span>
+      </button>
+      {lecon && <>
+        <div style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 12, padding: 16, margin: "10px 0 16px" }}>
+          <div style={{ display: "grid", gap: 13 }}>
+            {leconDetaillee(game).map((s, i) => (
+              <div key={i}>
+                <div style={{ color: C.gold, fontSize: 13, fontWeight: 600, marginBottom: 3 }}>{s.t}</div>
+                <div style={{ color: C.sub, fontSize: 13, lineHeight: 1.6 }}>{s.c}</div>
+              </div>
+            ))}
+          </div>
+        </div>
+        <DecisionsRecap decisions={game.decisions} />
+      </>}
       <div style={{ marginBottom: 16 }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6, color: C.ink, fontSize: 15, fontWeight: 500, marginBottom: 8 }}><Icon n="trophy" size={18} color={C.gold} /> {tr("Classement —")} {codeLabel(game.code)}</div>
         {podium.length === 0 && <div style={{ color: C.dim, fontSize: 13 }}>{tr("Aucun score enregistré pour l'instant.")}</div>}
@@ -4033,7 +4123,7 @@ function HistoryComparison({ game }) {
   const f = info.fin, me = game.ind;
   const rows = [
     { label: tr("Dette (% du PIB)"), vous: me.dette, reel: f.dette, mieux: me.dette < f.dette, d: 0 },
-    { label: tr("Solde public (% du PIB)"), vous: me.solde, reel: f.solde, mieux: me.solde > f.solde, d: 1 },
+    { label: tr("Solde public en fin de mandat (% du PIB)"), vous: me.solde, reel: f.solde, mieux: me.solde > f.solde, d: 1 },
     { label: tr("Chômage (%)"), vous: me.chomage, reel: f.chomage, mieux: me.chomage < f.chomage, d: 1 },
     { label: tr("Inflation (%)"), vous: me.inflation ?? 0, reel: f.inflation, mieux: (me.inflation ?? 0) < f.inflation, d: 1 },
   ];
@@ -4372,6 +4462,9 @@ export default function App() {
         .qhint { animation: qhint 1.3s ease-out infinite; border-color: var(--gold) !important; }
         @keyframes qdraw { to { stroke-dashoffset: 0; } }
         @keyframes qfadein { from { opacity: 0; } to { opacity: 1; } }
+        @keyframes qslide { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+        .qslide { animation: qslide .45s ease-out both; }
+        @media (prefers-reduced-motion: reduce) { .qslide { animation: none; } }
         @keyframes qgrow { from { transform: scaleY(0); } to { transform: scaleY(1); } }
         @media (max-width: 480px) { .qmandat { padding-right: 48px; } }
         .qposter { transition: transform .15s ease, box-shadow .15s ease; } .qposter:hover { transform: translateY(-3px); box-shadow: 0 8px 22px rgba(0,0,0,.35); }
