@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 const ElyseePixel = React.lazy(() => import("./ElyseePixel.jsx"));
+const RueFrance = React.lazy(() => import("./RueFrance.jsx"));
 
 /* ============================================================
    QUINQUENNAT — À VOUS DE GOUVERNER
@@ -3604,6 +3605,12 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
   return (
     <div>
       <ScreenTitle icon="clipboard-check" title={tr("Bilan {a}", { a: BASE_YEAR + year })} sub={tr("Ce que vos décisions ont changé cette année")} />
+      <figure style={{ margin: "0 0 14px" }}>
+        <React.Suspense fallback={<div style={{ aspectRatio: "16 / 9" }} />}>
+          <RueFrance ind={ind} style={{ borderRadius: 14, border: `1px solid ${C.line}` }} />
+        </React.Suspense>
+        <figcaption style={{ fontSize: 12, color: C.dim, marginTop: 6, lineHeight: 1.5 }}>{tr("Votre rue à la fin de l'année : boutiques, chantiers, ciel, passants et affiches suivent vos indicateurs.")}</figcaption>
+      </figure>
       <Dashboard ind={ind} prev={indBefore} sub={tr("L'état de la France à la fin de l'année. Les flèches montrent ce qui a changé depuis le début de l'année.")}
         how={<>{tr("une flèche ▲ ou ▼ indique la variation depuis le début de l'année ; elle est")} <span style={{ color: C.mint, fontWeight: 600 }}>{tr("verte")}</span> {tr("quand c'est une amélioration,")} <span style={{ color: C.coral, fontWeight: 600 }}>{tr("rouge")}</span> {tr("quand c'est une dégradation (dette, chômage et inflation sont meilleurs quand ils baissent). Pour la société et la vie politique,")} <b style={{ color: C.sub }}>{tr("plus la valeur est haute, mieux c'est")}</b>.</>} />
 

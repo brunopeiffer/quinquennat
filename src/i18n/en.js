@@ -1975,5 +1975,6 @@ export default {
  "Emmanuel Macron (France, depuis 2017)": "Emmanuel Macron (France, since 2017)",
  "Charles de Gaulle (dissuasion nucléaire, sortie du commandement intégré de l'OTAN, 1966)": "Charles de Gaulle (nuclear deterrent, withdrawal from NATO's integrated command, 1966)",
  "Herbert Hoover (États-Unis, droits de douane, 1930)": "Herbert Hoover (United States, customs duties, 1930)",
- "Donald Trump (États-Unis, droits de douane, 2025)": "Donald Trump (United States, customs duties, 2025)"
+ "Donald Trump (États-Unis, droits de douane, 2025)": "Donald Trump (United States, customs duties, 2025)",
+ "Votre rue à la fin de l'année : boutiques, chantiers, ciel, passants et affiches suivent vos indicateurs.": "Your street at the end of the year: shops, building sites, sky, passers-by and posters follow your indicators."
 };
