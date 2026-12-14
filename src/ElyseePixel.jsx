@@ -1,40 +1,17 @@
-import { useEffect, useRef } from "react";
+import { useRef } from "react";
+import { W, H, GOLDS, kit, useScene } from "./pixel.js";
 
 /* Bandeau d'accueil : l'Élysée la nuit en diorama voxel (pixel art 320 x 180, dessiné par le code).
    Les fenêtres s'éteignent une à une sauf celle du président ; la tour Eiffel scintille au loin.
    Pas de texte dans le dessin : le titre et la phrase restent en HTML (traduits). */
-const W = 320, H = 180;
 
 function makeElysee(g) {
-  const R = (x, y, w, h, c, ctx = g) => { ctx.fillStyle = c; ctx.fillRect(Math.round(x), Math.round(y), w, h); };
-  let sd = 7; const rnd = () => (sd = (sd * 16807) % 2147483647) / 2147483647;
-  const pick = (a) => a[Math.floor(rnd() * a.length)];
-  const disk = (cx, cy, r, c, ctx = g) => { ctx.fillStyle = c; for (let dy = -r; dy <= r; dy++) { const w = Math.floor(Math.sqrt(r * r - dy * dy)); ctx.fillRect(Math.round(cx) - w, Math.round(cy) + dy, w * 2 + 1, 1); } };
-  const shade = (c, f) => { const n = parseInt(c.slice(1), 16), r = Math.min(255, Math.round((n >> 16) * f)), gg = Math.min(255, Math.round((n >> 8 & 255) * f)), b = Math.min(255, Math.round((n & 255) * f)); return "#" + ((1 << 24) | (r << 16) | (gg << 8) | b).toString(16).slice(1); };
-  const off = () => { const c = document.createElement("canvas"); c.width = W; c.height = H; return [c, c.getContext("2d")]; };
-  const golds = ["#f6c45a", "#ffd978", "#eab04a", "#f8e1a0"];
-
-  // voxels vus de face en léger trois-quarts : [dessus, face, côté]
-  const M = (c) => [c, shade(c, 0.85), shade(c, 0.62)];
-  const OX = 93, OY = 118, P = (x, y, z) => [Math.round(OX + x * 4 - y), Math.round(OY + y - z * 4)];
-  const V = new Map(), K = (x, y, z) => x + "," + y + "," + z;
-  const box = (x0, y0, z0, x1, y1, z1, m, ex) => { for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) V.set(K(x, y, z), { x, y, z, c: m, ...ex }); };
-  const get = (x, y, z) => V.get(K(x, y, z));
-  const solid = (x, y, z) => { const v = get(x, y, z); return v && !v.rail; };
-  const drawV = (o, v, sx, sy) => {
-    const [t, f, sdc] = v.c;
-    if (v.rail === "b") { o.fillStyle = f; o.fillRect(sx, sy + 3, 4, 1); o.fillRect(sx, sy + 3, 1, 2); o.fillRect(sx + 2, sy + 3, 1, 2); return; }
-    if (v.rail === "g") { o.fillStyle = f; o.fillRect(sx, sy + 1, 1, 4); o.fillRect(sx + 2, sy + 1, 1, 4); if (v.z === 1) o.fillRect(sx, sy + 2, 4, 1); if (v.top) { o.fillStyle = "#d4a73c"; o.fillRect(sx, sy + 1, 1, 1); o.fillRect(sx + 2, sy + 1, 1, 1); } return; }
-    o.fillStyle = t; o.fillRect(sx + 1, sy, 4, 1); o.fillStyle = sdc; o.fillRect(sx + 4, sy + 1, 1, 4); o.fillStyle = f; o.fillRect(sx, sy + 1, 4, 4);
-    if (v.face) { o.fillStyle = v.face; o.fillRect(sx, sy + 1, 4, 4); }
-    else if (v.w) { o.fillStyle = v.w.lit ? v.w.c : "#1c2647"; v.w.small ? o.fillRect(sx + 1, sy + 2, 2, 3) : o.fillRect(sx, sy + 1, 4, 4); }
-  };
-  const halo = (o, x, y, z, r) => { const [cx, cy] = P(x, y, z); o.globalAlpha = 0.16; disk(cx + 2, cy + 2, r, "#ffd36b", o); o.globalAlpha = 0.09; disk(cx + 2, cy + 2, r + 5, "#ffd36b", o); o.globalAlpha = 1; };
+  const { rnd, pick, R, disk, shade, off, M, P, voxels, street, hauss, halo } = kit(g, 7);
+  const golds = GOLDS;
+  const vx = voxels(), { box, get } = vx;
 
   // rue : dalle, trottoir à bordure rayée, chaussée
-  box(-13, 0, -2, 52, 30, -2, M("#262434")); box(-13, 20, -1, 52, 22, -1, M("#b4b0c4"));
-  for (let x = -13; x <= 52; x++) box(x, 23, -1, x, 23, -1, Math.floor((x + 13) / 2) % 2 ? M("#ece8dc") : M("#e8973a"));
-  box(-13, 24, -1, 52, 30, -1, M("#3a3850")); for (let x = -12; x <= 52; x += 4) box(x, 27, -1, x + 1, 27, -1, M("#e9e6dd"));
+  street(vx);
   box(-13, 0, -1, 52, 19, -1, M("#8d8aa0")); box(8, 9, -1, 14, 16, -1, M("#2f6a50")); box(25, 9, -1, 31, 16, -1, M("#2f6a50"));
   // palais
   const WALL = M("#e4e0ee"), WALL2 = M("#eeeaf6"), ROOF = M("#5d6a96"), POST = M("#2c2c38"), LAMP = M("#ffd36b");
@@ -51,17 +28,7 @@ function makeElysee(g) {
   // immeubles haussmanniens de part et d'autre (leurs fenêtres s'éteignent aussi)
   const wins = [];
   const hw = (small) => { const w = { c: pick(golds), lit0: rnd() < 0.6, lit: true, small }; wins.push(w); return w; };
-  const hauss = (x0, x1, awn) => {
-    box(x0, 6, 0, x1, 19, 18, M("#d6c8ae")); box(x0, 19, 0, x1, 19, 3, M("#4a2a34"));
-    for (let x = x0; x <= x1; x++) { const k = (x - x0) % 4; if (k === 1 || k === 2) for (const z of [1, 2]) get(x, 19, z).face = "#f2c46a"; box(x, 20, 3, x, 20, 3, (x - x0) % 2 ? M("#f2efe6") : M(awn)); }
-    for (let f = 0; f < 5; f++) for (let x = x0 + 1; x <= x1; x += 3) { const w = hw(0); for (const z of [5 + f * 3, 6 + f * 3]) get(x, 19, z).w = w; }
-    box(x0, 20, 8, x1, 20, 8, M("#26232f"), { rail: "b" }); box(x0, 20, 17, x1, 20, 17, M("#26232f"), { rail: "b" });
-    box(x0, 6, 19, x1, 20, 19, M("#e6dccb"));
-    for (let i = 0; i < 4; i++) box(x0, 6, 20 + i, x1, 18 - i, 20 + i, M("#6f7fa8"));
-    for (let x = x0 + 1; x <= x1; x += 4) { box(x, 17, 21, x, 17, 21, M("#ece8f2")); get(x, 17, 21).w = hw(1); }
-    box(x0 + 2, 9, 24, x0 + 3, 9, 25, M("#9a6a58")); box(x1 - 3, 9, 24, x1 - 2, 9, 25, M("#9a6a58"));
-  };
-  hauss(-13, -2, "#2f6e55"); hauss(41, 52, "#a8323e");
+  hauss(vx, -13, -2, { awn: "#2f6e55", win: hw }); hauss(vx, 41, 52, { awn: "#a8323e", win: hw });
   // fenêtres du palais (celle du président reste allumée)
   let pres;
   const win = (cells, small) => { const w = { c: pick(golds), lit0: rnd() < 0.8, lit: true, small }; cells.forEach(([x, y, z]) => { const v = get(x, y, z); if (v) v.w = w; }); wins.push(w); return w; };
@@ -71,8 +38,7 @@ function makeElysee(g) {
   for (let z = 0; z <= 2; z++) get(19, 7, z).face = "#e0a040";
   pres.lit0 = true; pres.c = "#ffd978";
   const order = wins.filter((w) => w.lit0 && w !== pres).sort(() => rnd() - 0.5);
-  const list = [...V.values()].filter((v) => v.rail || !(solid(v.x, v.y + 1, v.z) && solid(v.x, v.y, v.z + 1) && solid(v.x + 1, v.y, v.z))).sort((a, b) => a.y - b.y || a.z - b.z || a.x - b.x);
-  const [os, o] = off();
+  const [os, o] = off(), paint = vx.render(o);
 
   // fond : nuit, lune, tour Eiffel, Invalides, toits lointains
   const [sky, s] = off(); const sc = ["#06121e", "#081a2a", "#0b2236", "#0e2b42", "#12344d", "#163d57", "#1a4660"];
@@ -106,7 +72,7 @@ function makeElysee(g) {
 
   return (t) => {
     const ph = t % 17, n = order.length, k = ph < 1.5 ? 0 : Math.min(n, Math.floor((ph - 1.5) / 9 * n));
-    if (k !== shown) { wins.forEach((w) => (w.lit = w.lit0)); for (let i = 0; i < k; i++) order[i].lit = false; o.clearRect(0, 0, W, H); for (const v of list) { const [sx, sy] = P(v.x, v.y, v.z); drawV(o, v, sx, sy); } shown = k; }
+    if (k !== shown) { wins.forEach((w) => (w.lit = w.lit0)); for (let i = 0; i < k; i++) order[i].lit = false; o.clearRect(0, 0, W, H); paint(); shown = k; }
     g.drawImage(sky, 0, 0);
     for (const st of stars) { const b = (Math.sin(t * st.s + st.p) + 1) / 2; R(st.x, st.y, 1, 1, b > 0.8 ? "#ffffff" : b > 0.4 ? "#aac6e6" : "#4a6688"); }
     const bl = Math.cos(t * 1.3) * 80;
@@ -122,18 +88,6 @@ function makeElysee(g) {
 
 export default function ElyseePixel({ style }) {
   const ref = useRef(null);
-  useEffect(() => {
-    const cv = ref.current, g = cv.getContext("2d");
-    const draw = makeElysee(g);
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) { draw(12); return; }
-    let raf = 0, visible = true;
-    const t0 = performance.now();
-    // pause quand le bandeau sort de l'écran (le navigateur met déjà en pause les onglets cachés)
-    const io = new IntersectionObserver(([e]) => { visible = e.isIntersecting; });
-    io.observe(cv);
-    const loop = (now) => { if (visible) draw((now - t0) / 1000); raf = requestAnimationFrame(loop); };
-    raf = requestAnimationFrame(loop);
-    return () => { cancelAnimationFrame(raf); io.disconnect(); };
-  }, []);
+  useScene(ref, makeElysee, [], 12);
   return <canvas ref={ref} width={W} height={H} aria-hidden="true" style={{ imageRendering: "pixelated", ...style }} />;
 }

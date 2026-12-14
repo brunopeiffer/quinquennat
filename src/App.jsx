@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
 const ElyseePixel = React.lazy(() => import("./ElyseePixel.jsx"));
 const RueFrance = React.lazy(() => import("./RueFrance.jsx"));
+const SoireeElectorale = React.lazy(() => import("./SoireeElectorale.jsx"));
 
 /* ============================================================
    QUINQUENNAT — À VOUS DE GOUVERNER
@@ -3780,7 +3781,11 @@ function Election({ game, onReveal }) {
   return (
     <div data-election="1" style={{ textAlign: "center", padding: "30px 10px" }} aria-live="polite">
       <style>{`@keyframes qElecIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}} @keyframes qElecBlink{0%,100%{opacity:1}50%{opacity:.3}}`}</style>
-      <Icon n="ballpen" size={44} color={C.gold} />
+      <div style={{ maxWidth: 560, margin: "0 auto", borderRadius: 14, overflow: "hidden", border: `1px solid ${C.line}` }}>
+        <React.Suspense fallback={<div style={{ aspectRatio: "16 / 9" }} />}>
+          <SoireeElectorale mode={phase >= 3 ? "est" : "wait"} share={phase === 3 ? 50 : share} />
+        </React.Suspense>
+      </div>
       <h2 style={{ color: C.ink, fontFamily: "Fraunces,serif", fontSize: 26, margin: "12px 0 6px" }}>{tr("Le jour du vote")}</h2>
       <p style={{ color: C.dim, fontSize: 14, margin: "0 0 14px" }}>{tr("Après")} {YEARS} {tr("ans, les Français jugent votre bilan…")}</p>
       <div style={{ maxWidth: 460, margin: "0 auto" }}>
@@ -3825,6 +3830,11 @@ function Debrief({ game, sc, end, leaderboard, newTrophies = [], onReplay, onHom
   return (
     <div>
       {end.key === "triomphe" && <Confetti />}
+      <div style={{ borderRadius: 16, overflow: "hidden", border: `1px solid ${C.line}`, marginBottom: 12 }}>
+        <React.Suspense fallback={<div style={{ aspectRatio: "16 / 9" }} />}>
+          <SoireeElectorale mode={electionShare(game.ind, sc).win ? "win" : "lose"} />
+        </React.Suspense>
+      </div>
       {(() => { const { win, share } = electionShare(game.ind, sc); const col = win ? C.mint : C.coral; const catastrophe = ["faillite", "chaos", "scandale"].includes(end.key); return (
         <div data-annonce="1" style={{ textAlign: "center", padding: "18px 14px", marginBottom: 14, borderRadius: 16, background: al(col, "18"), border: `2px solid ${al(col, "88")}` }}>
           <div style={{ fontSize: 11.5, letterSpacing: ".1em", textTransform: "uppercase", color: C.dim, marginBottom: 4 }}>{tr("Résultat de l'élection")}</div>
