@@ -1975,5 +1975,7 @@ export default {
  "Charles de Gaulle (dissuasion nucléaire, sortie du commandement intégré de l'OTAN, 1966)": "Charles de Gaulle (disuasión nuclear, salida del mando integrado de la OTAN, 1966)",
  "Herbert Hoover (États-Unis, droits de douane, 1930)": "Herbert Hoover (Estados Unidos, aranceles, 1930)",
  "Donald Trump (États-Unis, droits de douane, 2025)": "Donald Trump (Estados Unidos, aranceles, 2025)",
- "Votre rue à la fin de l'année : boutiques, chantiers, ciel, passants et affiches suivent vos indicateurs.": "Su calle a final de año: tiendas, obras, cielo, transeúntes y carteles siguen sus indicadores."
+ "Votre rue à la fin de l'année : boutiques, chantiers, ciel, passants et affiches suivent vos indicateurs.": "Su calle a final de año: tiendas, obras, cielo, transeúntes y carteles siguen sus indicadores.",
+ "La popularité recule : la colère descend dans la rue.": "La popularidad cae: el enfado sale a la calle.",
+ "La dette a augmenté de {a} points de PIB cette année : l'État emprunte pour payer ce que l'impôt ne finance pas.": "La deuda ha aumentado {a} puntos del PIB este año: el Estado pide prestado para pagar lo que los impuestos no cubren."
 };

@@ -19,7 +19,7 @@ function makeRue(g) {
   };
 
   const [os, o] = off(), [sky, s] = off();
-  let crane = false, veh = [], ppl = [], homeless = 0, smog = [], last = 0, env = 50;
+  let crane = false, veh = [], ppl = [], march = [], homeless = 0, smog = [], last = 0, env = 50;
 
   const build = (st) => {
     reseed(11); env = st.en;
@@ -59,7 +59,11 @@ function makeRue(g) {
     const nc = Math.max(0, Math.round((st.cr + 2) / 6 * 4)); for (let i = 0; i < nc; i++) ppl.push({ x: [0, 2, 4, 6][i], y: 22, ...someone() });
     homeless = st.in > 52 ? 2 : st.in > 46 ? 1 : 0;
     // circulation : voitures si l'environnement va mal, vélos s'il va bien, camions si l'activité est forte
+    // popularité en chute : un cortège remplace la circulation
+    march = [];
+    if (st.manif) { for (const y of [25, 27, 29]) for (let i = 0; i < 12; i++) march.push({ y, x0: i * 6 + (y - 25) * 1.4 + rnd() * 2, ...someone(), sign: rnd() < 0.3 }); }
     veh = [];
+    if (st.manif) return;
     const ncar = 1 + Math.round((100 - st.en) / 100 * 4), nbike = Math.round(st.en / 100 * 4), ntr = st.cr > 2 ? 2 : st.cr > 0 ? 1 : 0;
     for (let i = 0; i < ncar; i++) veh.push({ k: "car", lane: i % 2 ? 28 : 25, x0: i * 17, sp: i % 2 ? -5 : 6, c: pick(["#d9534f", "#4f7fc4", "#e9e6dd", "#5a5a6a", "#f0c04a"]) });
     for (let i = 0; i < ntr; i++) veh.push({ k: "truck", lane: 25, x0: 30 + i * 35, sp: 4.5, c: "#e9e6dd" });
@@ -72,6 +76,13 @@ function makeRue(g) {
     if (crane) { const cx0 = 26 + 18 * (0.5 + 0.5 * Math.sin(t * 0.4)), [cx, cy] = P(cx0, 12, 31), sw = Math.sin(t * 1.7) * 3; line(g, [[cx + 2, cy + 4], [cx + 2 + sw, cy + 30]], "#2a2a36"); R(cx - 3 + sw, cy + 30, 10, 6, "#8a8a96"); R(cx - 3 + sw, cy + 30, 10, 1, "#aaaab6"); }
     for (let i = 0; i < homeless; i++) { const [sx, sy] = P(18 + i * 1.6, 20, 0); R(sx, sy + 2, 9, 3, "#6a4a6a"); R(sx + 7, sy, 3, 3, "#d9a06b"); R(sx + 7, sy - 1, 3, 1, "#5b3a22"); R(sx - 2, sy + 3, 3, 2, "#c9a25a"); }
     for (const p of ppl) actor(g, p.x, p.y, p);
+    for (const y of [25, 27, 29]) for (const p of march) {
+      if (p.y !== y) continue;
+      const x = ((p.x0 + t * 2.2) % 76) - 16, f = Math.floor(t * 5 + p.x0 * 3) % 2;
+      const [sx, sy] = actor(g, x, y, p, f, f ? 0 : 1);
+      if (p.sign) { R(sx + 5, sy - 18, 1, 10, "#8a6a44"); R(sx, sy - 24, 11, 7, "#f2efe6"); R(sx + 2, sy - 22, 7, 1, "#c0392b"); R(sx + 2, sy - 20, 5, 1, "#c0392b"); }
+      if (y === 29 && p === march.find((q) => q.y === 29)) { R(sx + 5, sy - 22, 1, 14, "#8a6a44"); R(sx + 31, sy - 22, 1, 14, "#8a6a44"); R(sx + 6, sy - 22, 25, 9, "#f2efe6"); R(sx + 9, sy - 19, 19, 2, "#c0392b"); }
+    }
     for (const v of veh.slice().sort((a, b) => a.lane - b.lane)) {
       const x = (((v.x0 + t * v.sp) % 78) + 78) % 78 - 16;
       if (v.k === "car") { car(x, v.lane, v.c); if (env < 40 && Math.random() < dt * 6) { const [sx, sy] = P(v.sp > 0 ? x : x + 4, v.lane + 1, 0); smog.push({ x: sx, y: sy, l: 1 }); } }
@@ -86,9 +97,9 @@ function makeRue(g) {
   return { build, draw };
 }
 
-export default function RueFrance({ ind, style }) {
+export default function RueFrance({ ind, manif = false, style }) {
   const ref = useRef(null);
-  const st = { ch: ind.chomage, cr: ind.croissance, en: ind.environnement, in: ind.inegalites, po: ind.popularite };
+  const st = { ch: ind.chomage, cr: ind.croissance, en: ind.environnement, in: ind.inegalites, po: ind.popularite, manif };
   useScene(ref, (g) => { const sc = makeRue(g); sc.build(st); return sc.draw; }, [Object.values(st).join("|")]);
   return <canvas ref={ref} width={W} height={H} aria-hidden="true" style={{ imageRendering: "pixelated", display: "block", width: "100%", aspectRatio: "16 / 9", ...style }} />;
 }

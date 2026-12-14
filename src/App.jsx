@@ -2,6 +2,8 @@ import React, { useState, useEffect, useMemo, useCallback, useRef } from "react"
 const ElyseePixel = React.lazy(() => import("./ElyseePixel.jsx"));
 const RueFrance = React.lazy(() => import("./RueFrance.jsx"));
 const SoireeElectorale = React.lazy(() => import("./SoireeElectorale.jsx"));
+const Vignette = React.lazy(() => import("./Vignette.jsx"));
+const DetteEnvol = React.lazy(() => import("./DetteEnvol.jsx"));
 
 /* ============================================================
    QUINQUENNAT — À VOUS DE GOUVERNER
@@ -3282,6 +3284,7 @@ function EventScreen({ event, index, total, onChoose }) {
         <div style={{ display: "flex", gap: 5 }}>{Array.from({ length: total }).map((_, i) => <div key={i} className={i === index ? "qvibe3" : ""} style={{ width: 26, height: 5, borderRadius: 3, background: i <= index ? C.gold : C.line }} />)}</div>
       </div>
       <div style={{ background: C.card2, border: `1px solid ${C.line}`, borderRadius: 14, padding: 16 }}>
+        <React.Suspense fallback={null}><Vignette type={event.type} style={{ float: "right", margin: "0 0 8px 12px" }} /></React.Suspense>
         <div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: al(t.color, "26"), color: t.color, fontSize: 11, fontWeight: 500, padding: "3px 10px", borderRadius: 20, marginBottom: 10 }}>
           <Icon n={t.icon.replace("ti-", "")} size={14} /> {t.label}
         </div>
@@ -3608,9 +3611,9 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
       <ScreenTitle icon="clipboard-check" title={tr("Bilan {a}", { a: BASE_YEAR + year })} sub={tr("Ce que vos décisions ont changé cette année")} />
       <figure style={{ margin: "0 0 14px" }}>
         <React.Suspense fallback={<div style={{ aspectRatio: "16 / 9" }} />}>
-          <RueFrance ind={ind} style={{ borderRadius: 14, border: `1px solid ${C.line}` }} />
+          <RueFrance ind={ind} manif={ind.popularite - indBefore.popularite <= -4} style={{ borderRadius: 14, border: `1px solid ${C.line}` }} />
         </React.Suspense>
-        <figcaption style={{ fontSize: 12, color: C.dim, marginTop: 6, lineHeight: 1.5 }}>{tr("Votre rue à la fin de l'année : boutiques, chantiers, ciel, passants et affiches suivent vos indicateurs.")}</figcaption>
+        <figcaption style={{ fontSize: 12, color: C.dim, marginTop: 6, lineHeight: 1.5 }}>{tr("Votre rue à la fin de l'année : boutiques, chantiers, ciel, passants et affiches suivent vos indicateurs.")}{ind.popularite - indBefore.popularite <= -4 && <> <b style={{ color: C.coral, fontWeight: 600 }}>{tr("La popularité recule : la colère descend dans la rue.")}</b></>}</figcaption>
       </figure>
       <Dashboard ind={ind} prev={indBefore} sub={tr("L'état de la France à la fin de l'année. Les flèches montrent ce qui a changé depuis le début de l'année.")}
         how={<>{tr("une flèche ▲ ou ▼ indique la variation depuis le début de l'année ; elle est")} <span style={{ color: C.mint, fontWeight: 600 }}>{tr("verte")}</span> {tr("quand c'est une amélioration,")} <span style={{ color: C.coral, fontWeight: 600 }}>{tr("rouge")}</span> {tr("quand c'est une dégradation (dette, chômage et inflation sont meilleurs quand ils baissent). Pour la société et la vie politique,")} <b style={{ color: C.sub }}>{tr("plus la valeur est haute, mieux c'est")}</b>.</>} />
@@ -3642,6 +3645,15 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
           {bilan.alerte.map((a, i) => <BilanLine key={i} icon="alert-triangle" color={C.coral} label={tr("Alerte")} text={a} />)}
         </div>
       </div>
+
+      {ind.dette - indBefore.dette >= 2 && (
+        <figure data-dette-envol="1" style={{ margin: "14px 0 0" }}>
+          <React.Suspense fallback={<div style={{ aspectRatio: "16 / 9" }} />}>
+            <DetteEnvol values={[START.dette, ...(history || []).map((h) => h.ind.dette).filter((v, i, a) => i < a.length - 1 || v !== ind.dette), ind.dette]} style={{ borderRadius: 14, border: `1px solid ${C.line}` }} />
+          </React.Suspense>
+          <figcaption style={{ fontSize: 12, color: C.dim, marginTop: 6, lineHeight: 1.5 }}>{tr("La dette a augmenté de {a} points de PIB cette année : l'État emprunte pour payer ce que l'impôt ne finance pas.", { a: fmt(ind.dette - indBefore.dette, 1) })}</figcaption>
+        </figure>
+      )}
 
       {/* Graphiques d'évolution : cadre dédié, tracé déclenché à l'apparition à l'écran */}
       <EvolutionFrame history={history} />
