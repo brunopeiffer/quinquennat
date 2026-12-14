@@ -3600,27 +3600,106 @@ function ConseilBlock({ sec, showSquares, onSquares }) {
 }
 
 /* ---------- Bilan d'année + Conseiller ---------- */
+/* ---------- Bilan annuel : la rue (repères cliquables), trois cartes, le conseil ; le détail est replié ---------- */
+// Repères posés sur la scène « Une rue de France » (positions en % du dessin 320 x 180)
+const RUE_PINS = [
+  { id: "chomage", x: 12, y: 66, desc: "La file devant France Travail et les rideaux baissés suivent le chômage." },
+  { id: "croissance", x: 69, y: 17, y2: 58, desc: "Le chantier, la grue et les camions suivent la croissance." },
+  { id: "popularite", x: 47, y: 53, desc: "L'affiche présidentielle se dégrade quand la popularité baisse." },
+  { id: "inegalites", x: 44, y: 77, desc: "Les sans-abri sous le porche suivent les inégalités." },
+  { id: "environnement", x: 88, y: 8, desc: "Le ciel, les arbres, les vélos ou les voitures suivent l'environnement." },
+];
+// Variation d'un indicateur : texte « avant → après », couleur (vert = mieux, rouge = moins bien, neutre sinon)
+function indMove(id, before, after) {
+  const m = IND_META.find((x) => x.id === id), a = before[id], b = after[id];
+  const vA = m.view ? m.view(a) : a, vB = m.view ? m.view(b) : b, d = vB - vA;
+  const lowerBetter = m.inv && id !== "inegalites";   // l'égalité affichée monte quand les inégalités baissent
+  const step = m.unit === "%" ? 0.1 : 1;
+  let tone = Math.abs(d) < step ? "nt" : (lowerBetter ? d < 0 : d > 0) ? "ok" : "ko";
+  if (id === "croissance") tone = m.good(b) ? "ok" : m.bad(b) ? "ko" : "mid";
+  return { m, d, vB, tone, label: tr(m.label), text: `${m.fmt(a)} → ${m.fmt(b)}${m.unit === "%" ? " %" : ""}`, now: `${m.fmt(b)}${m.unit === "%" ? " %" : ""}` };
+}
+const TONE_C = { ok: C.mint, ko: C.coral, mid: C.gold, nt: C.sub };
+
+function RueBilan({ ind, indBefore, manif }) {
+  const pins = RUE_PINS.filter((p) => levelShowsInd(p.id)).map((p) => ({ ...p, ...indMove(p.id, indBefore, ind), y: p.id === "croissance" && !(ind.croissance > 0.5) ? p.y2 : p.y }));
+  const [sel, setSel] = useState(null), cur = pins[sel];
+  return (
+    <figure data-rue-bilan="1" style={{ margin: "0 0 14px" }}>
+      <div style={{ position: "relative", borderRadius: 14, overflow: "hidden", border: `1px solid ${C.line}` }}>
+        <React.Suspense fallback={<div style={{ aspectRatio: "16 / 9" }} />}>
+          <RueFrance ind={ind} manif={manif} />
+        </React.Suspense>
+        {pins.map((p, i) => (
+          <button key={p.id} data-pin={p.id} onClick={() => setSel(sel === i ? null : i)} aria-label={`${p.label} : ${p.text}`} aria-pressed={sel === i}
+            style={{ position: "absolute", left: `${p.x}%`, top: `${p.y}%`, transform: "translate(-50%,-50%)", width: 32, height: 32, borderRadius: "50%", border: "3px solid #fff", background: TONE_C[p.tone], color: "#10182f", fontWeight: 800, fontSize: 14, cursor: "pointer", padding: 0, touchAction: "manipulation", boxShadow: sel === i ? `0 0 0 5px ${al(TONE_C[p.tone], "66")}` : "0 2px 6px rgba(0,0,0,.5)" }}>{i + 1}</button>
+        ))}
+      </div>
+      <figcaption style={{ marginTop: 8 }}>
+        {cur ? (
+          <div style={{ background: C.card, borderLeft: `4px solid ${TONE_C[cur.tone]}`, borderRadius: 10, padding: "9px 12px" }}>
+            <div style={{ color: TONE_C[cur.tone], fontWeight: 700, fontSize: 14.5 }}>{cur.label} {cur.text}</div>
+            <div style={{ color: C.sub, fontSize: 13.5, lineHeight: 1.5 }}>{tr(cur.desc)}</div>
+          </div>
+        ) : <div style={{ fontSize: 12.5, color: C.dim, lineHeight: 1.5 }}>{tr("Votre rue à la fin de l'année. Touchez un repère pour voir le chiffre qui la fait changer.")}</div>}
+        {manif && <div style={{ fontSize: 13, color: C.coral, fontWeight: 600, marginTop: 6 }}>{tr("La popularité recule : la colère descend dans la rue.")}</div>}
+      </figcaption>
+    </figure>
+  );
+}
+
+function BilanCards({ ind, indBefore, blocks }) {
+  const verdict = (icon) => (blocks.find((b) => b.icon === icon) || {}).verdict;
+  const soc = ["inegalites", "cohesion", "popularite"].filter(levelShowsInd).map((id) => indMove(id, indBefore, ind));
+  const socMain = soc.slice().sort((a, b) => Math.abs(b.d) - Math.abs(a.d))[0];
+  const socTone = soc.some((x) => x.tone === "ko" && Math.abs(x.d) >= 2) ? "ko" : soc.some((x) => x.tone === "ok") ? "ok" : "mid";
+  const solde = indMove("solde", indBefore, ind), chom = indMove("chomage", indBefore, ind);
+  const cards = [
+    { t: tr("Vos comptes publics"), v: verdict("wallet"), mv: solde, tone: solde.tone === "nt" ? "mid" : solde.tone },
+    { t: tr("Croissance et emploi"), v: verdict("trending-up"), mv: chom, tone: chom.tone === "nt" ? "mid" : chom.tone },
+    { t: tr("Société et opinion"), v: verdict("users-group"), mv: socMain, tone: socTone },
+  ];
+  return (
+    <div data-bilan-cards="1" style={{ display: "grid", gap: 10 }}>
+      {cards.map(({ t, v, mv, tone }) => (
+        <div key={t} style={{ display: "grid", gridTemplateColumns: "8px minmax(0,1fr) auto", gap: 12, alignItems: "center", background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, padding: "12px 14px 12px 0", overflow: "hidden" }}>
+          <div style={{ background: TONE_C[tone], alignSelf: "stretch" }} />
+          <div>
+            <div style={{ color: C.ink, fontWeight: 600, fontSize: 15.5 }}>{t}</div>
+            {v && <div style={{ color: C.sub, fontSize: 13.5, lineHeight: 1.45, marginTop: 2 }}>{v}</div>}
+          </div>
+          <div style={{ textAlign: "right" }}>
+            <div style={{ color: C.dim, fontSize: 11.5 }}>{mv.label}</div>
+            <div style={{ fontFamily: "Fraunces,Georgia,serif", fontSize: 28, fontWeight: 600, lineHeight: 1.05, color: TONE_C[mv.tone === "nt" ? "nt" : mv.tone] }}>{mv.now}</div>
+            {Math.abs(mv.d) >= (mv.m.unit === "%" ? 0.1 : 1) && <div style={{ color: TONE_C[mv.tone], fontSize: 12, fontWeight: 700 }}>{mv.d > 0 ? "▲ +" : "▼ −"}{fmt(Math.abs(mv.d), mv.m.unit === "%" ? 1 : 0)}</div>}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSquares, history, ctx = {} }) {
-  const isMobile = useIsMobile();
   const bilan = useMemo(() => conseiller(indBefore, ind, flags), [indBefore, ind, flags]);
   const sections = useMemo(() => conseillerDetaille(indBefore, ind, flags, { ...ctx, year }), [indBefore, ind, flags, ctx, year]);
   const wins = useMemo(() => victoires(indBefore, ind), [indBefore, ind]);
-  const tip = sections.find((x) => x.tip), blocks = sections.filter((x) => !x.tip);   // le conseil passe en bandeau, en tête
+  const [more, setMore] = useState(false);
+  const tip = sections.find((x) => x.tip), blocks = sections.filter((x) => !x.tip);
+  const manif = ind.popularite - indBefore.popularite <= -4;
+  // Dette du début du mandat à cette fin d'année ; la scène « la dette s'envole » ne sort que si la hausse est forte (≥ 3 points)
+  // ou si elle accélère (≥ 2 points et plus que l'an passé) : sinon, avec un déficit de 5 %, elle reviendrait presque chaque année.
+  const dettes = [START.dette, ...(history || []).map((h) => h.ind.dette)];
+  if (dettes[dettes.length - 1] !== ind.dette) dettes.push(ind.dette);
+  const hausse = ind.dette - indBefore.dette, hausseAvant = dettes.length >= 3 ? dettes[dettes.length - 2] - dettes[dettes.length - 3] : 0;
+  const detteEnvol = hausse >= 3 || (hausse >= 2 && hausse > hausseAvant + 0.3);
   return (
     <div>
       <ScreenTitle icon="clipboard-check" title={tr("Bilan {a}", { a: BASE_YEAR + year })} sub={tr("Ce que vos décisions ont changé cette année")} />
-      <figure style={{ margin: "0 0 14px" }}>
-        <React.Suspense fallback={<div style={{ aspectRatio: "16 / 9" }} />}>
-          <RueFrance ind={ind} manif={ind.popularite - indBefore.popularite <= -4} style={{ borderRadius: 14, border: `1px solid ${C.line}` }} />
-        </React.Suspense>
-        <figcaption style={{ fontSize: 12, color: C.dim, marginTop: 6, lineHeight: 1.5 }}>{tr("Votre rue à la fin de l'année : boutiques, chantiers, ciel, passants et affiches suivent vos indicateurs.")}{ind.popularite - indBefore.popularite <= -4 && <> <b style={{ color: C.coral, fontWeight: 600 }}>{tr("La popularité recule : la colère descend dans la rue.")}</b></>}</figcaption>
-      </figure>
-      <Dashboard ind={ind} prev={indBefore} sub={tr("L'état de la France à la fin de l'année. Les flèches montrent ce qui a changé depuis le début de l'année.")}
-        how={<>{tr("une flèche ▲ ou ▼ indique la variation depuis le début de l'année ; elle est")} <span style={{ color: C.mint, fontWeight: 600 }}>{tr("verte")}</span> {tr("quand c'est une amélioration,")} <span style={{ color: C.coral, fontWeight: 600 }}>{tr("rouge")}</span> {tr("quand c'est une dégradation (dette, chômage et inflation sont meilleurs quand ils baissent). Pour la société et la vie politique,")} <b style={{ color: C.sub }}>{tr("plus la valeur est haute, mieux c'est")}</b>.</>} />
+      <RueBilan ind={ind} indBefore={indBefore} manif={manif} />
 
       {/* Victoires intermédiaires (renforcement positif) */}
       {wins.length > 0 && (
-        <div style={{ marginTop: 12, display: "grid", gap: 6 }}>
+        <div style={{ margin: "0 0 10px", display: "grid", gap: 6 }}>
           {wins.map((w, i) => (
             <div key={i} style={{ display: "flex", alignItems: "center", gap: 8, background: al(C.mint, "1A"), border: `1px solid ${al(C.mint, "55")}`, borderRadius: 9, padding: "8px 12px", color: C.mint, fontSize: 12.5, fontWeight: 500 }}>
               <Icon n={w.icon} size={16} /> {w.label}
@@ -3629,34 +3708,46 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
         </div>
       )}
 
-      {/* Le conseiller */}
-      <div style={{ marginTop: 14, background: C.card2, border: `1px solid ${C.line}`, borderRadius: 14, padding: 14 }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
-          <div style={{ width: 32, height: 32, borderRadius: "50%", background: C.goldFill, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="user-check" size={18} color="var(--on-accent)" /></div>
-          <div><div style={{ color: C.ink, fontSize: 13.5, fontWeight: 500 }}>{tr("Le mot de votre conseiller")}</div><div style={{ color: C.dim, fontSize: 11 }}>{tr("Bilan de l'année")} {BASE_YEAR + year}</div></div>
-        </div>
-        {tip && (
-          <div data-conseil-tip="1" style={{ margin: "0 0 12px", padding: "10px 12px", borderRadius: 10, background: al(C.gold, "1F"), border: `1px solid ${al(C.gold, "66")}`, display: "flex", gap: 8, alignItems: "flex-start", color: C.ink, fontSize: 13.5, lineHeight: 1.5 }}>
-            <Icon n="bulb" size={18} color={C.gold} /><span><b style={{ fontWeight: 600 }}>{tr("Conseil pour l'an prochain :")}</b> {tip.c}</span>
-          </div>
-        )}
-        <div style={{ display: "grid", gap: 10 }}>
-          {blocks.map((sec) => <ConseilBlock key={sec.t} sec={sec} showSquares={sec.t === "Vos comptes publics" && !!history && history.length > 0} onSquares={onSquares} />)}
-          {bilan.alerte.map((a, i) => <BilanLine key={i} icon="alert-triangle" color={C.coral} label={tr("Alerte")} text={a} />)}
-        </div>
-      </div>
+      <BilanCards ind={ind} indBefore={indBefore} blocks={blocks} />
 
-      {ind.dette - indBefore.dette >= 2 && (
+      {tip && (
+        <div data-conseil-tip="1" style={{ marginTop: 12, padding: "10px 12px", borderRadius: 10, background: al(C.gold, "1F"), border: `1px solid ${al(C.gold, "66")}`, display: "flex", gap: 8, alignItems: "flex-start", color: C.ink, fontSize: 13.5, lineHeight: 1.5 }}>
+          <Icon n="bulb" size={18} color={C.gold} /><span><b style={{ fontWeight: 600 }}>{tr("Conseil pour l'an prochain :")}</b> {tip.c}</span>
+        </div>
+      )}
+
+      {detteEnvol && (
         <figure data-dette-envol="1" style={{ margin: "14px 0 0" }}>
           <React.Suspense fallback={<div style={{ aspectRatio: "16 / 9" }} />}>
-            <DetteEnvol values={[START.dette, ...(history || []).map((h) => h.ind.dette).filter((v, i, a) => i < a.length - 1 || v !== ind.dette), ind.dette]} style={{ borderRadius: 14, border: `1px solid ${C.line}` }} />
+            <DetteEnvol values={dettes} style={{ borderRadius: 14, border: `1px solid ${C.line}` }} />
           </React.Suspense>
-          <figcaption style={{ fontSize: 12, color: C.dim, marginTop: 6, lineHeight: 1.5 }}>{tr("La dette a augmenté de {a} points de PIB cette année : l'État emprunte pour payer ce que l'impôt ne finance pas.", { a: fmt(ind.dette - indBefore.dette, 1) })}</figcaption>
+          <figcaption style={{ fontSize: 12, color: C.dim, marginTop: 6, lineHeight: 1.5 }}>{tr("La dette a augmenté de {a} points de PIB cette année : l'État emprunte pour payer ce que l'impôt ne finance pas.", { a: fmt(hausse, 1) })}</figcaption>
         </figure>
       )}
 
-      {/* Graphiques d'évolution : cadre dédié, tracé déclenché à l'apparition à l'écran */}
-      <EvolutionFrame history={history} />
+      {/* Le détail : tableau de bord, décisions, explications et graphiques */}
+      <button data-bilan-more="1" onClick={() => setMore(!more)} aria-expanded={more}
+        style={{ marginTop: 14, width: "100%", minHeight: 44, display: "flex", alignItems: "center", gap: 8, background: C.card, border: `1px solid ${C.line}`, borderRadius: 12, padding: "10px 14px", color: C.sub, fontSize: 14, cursor: "pointer", textAlign: "left", touchAction: "manipulation" }}>
+        <Icon n="list-details" size={17} color={C.gold} /> {tr("Tous les chiffres et vos décisions")}
+        <span style={{ marginLeft: "auto", color: C.dim }}>{more ? "▴" : "▾"}</span>
+      </button>
+      {more && (
+        <div style={{ marginTop: 12 }}>
+          <Dashboard ind={ind} prev={indBefore} sub={tr("L'état de la France à la fin de l'année. Les flèches montrent ce qui a changé depuis le début de l'année.")}
+            how={<>{tr("une flèche ▲ ou ▼ indique la variation depuis le début de l'année ; elle est")} <span style={{ color: C.mint, fontWeight: 600 }}>{tr("verte")}</span> {tr("quand c'est une amélioration,")} <span style={{ color: C.coral, fontWeight: 600 }}>{tr("rouge")}</span> {tr("quand c'est une dégradation (dette, chômage et inflation sont meilleurs quand ils baissent). Pour la société et la vie politique,")} <b style={{ color: C.sub }}>{tr("plus la valeur est haute, mieux c'est")}</b>.</>} />
+          <div style={{ background: C.card2, border: `1px solid ${C.line}`, borderRadius: 14, padding: 14 }}>
+            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 10 }}>
+              <div style={{ width: 32, height: 32, borderRadius: "50%", background: C.goldFill, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="user-check" size={18} color="var(--on-accent)" /></div>
+              <div><div style={{ color: C.ink, fontSize: 13.5, fontWeight: 500 }}>{tr("Le mot de votre conseiller")}</div><div style={{ color: C.dim, fontSize: 11 }}>{tr("Bilan de l'année")} {BASE_YEAR + year}</div></div>
+            </div>
+            <div style={{ display: "grid", gap: 10 }}>
+              {blocks.map((sec) => <ConseilBlock key={sec.t} sec={sec} showSquares={sec.t === "Vos comptes publics" && !!history && history.length > 0} onSquares={onSquares} />)}
+              {bilan.alerte.map((a, i) => <BilanLine key={i} icon="alert-triangle" color={C.coral} label={tr("Alerte")} text={a} />)}
+            </div>
+          </div>
+          <EvolutionFrame history={history} />
+        </div>
+      )}
 
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10, marginTop: 16 }}>
         <Btn onClick={onTable}><Icon n="table" size={15} style={{ verticalAlign: -2, marginRight: 6 }} />{tr("Chiffres année par année")}</Btn>
@@ -3666,6 +3757,7 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
     </div>
   );
 }
+
 function BilanLine({ icon, color, label, text }) {
   return (
     <div style={{ display: "flex", gap: 10, alignItems: "flex-start" }}>
