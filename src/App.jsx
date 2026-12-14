@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo, useCallback, useRef } from "react";
+const ElyseePixel = React.lazy(() => import("./ElyseePixel.jsx"));
 
 /* ============================================================
    QUINQUENNAT — À VOUS DE GOUVERNER
@@ -2126,26 +2127,17 @@ function Home({ onPickEra, onResume, onLeaderboard, onTrophies, onAbout, onTeach
   return (
     <div>
       {/* HÉROS : nuit au palais (texte au-dessus du palais, sans chevauchement) */}
-      <div style={{ position: "relative", height: 380, borderRadius: 18, overflow: "hidden", background: "linear-gradient(180deg,#0b1430 0%,#16244a 55%,#0a0f1f 100%)" }}>
-        <svg viewBox="0 0 1000 380" preserveAspectRatio="xMidYMax slice" style={{ position: "absolute", inset: 0, width: "100%", height: "100%" }} aria-hidden="true">
-          <g fill="#fff" opacity=".5"><circle cx="80" cy="40" r="1.2" /><circle cx="210" cy="190" r="1" /><circle cx="140" cy="120" r="1.4" /><circle cx="860" cy="60" r="1.1" /><circle cx="900" cy="170" r="1.3" /><circle cx="940" cy="35" r="1" /><circle cx="790" cy="140" r=".9" /></g>
-          <g transform="translate(0,60)">
-            <rect x="250" y="230" width="500" height="110" fill="#050912" />
-            <polygon points="400,230 600,230 500,200" fill="#050912" />
-            <g fill="#f4c64a" className="qwinglow"><rect x="300" y="250" width="22" height="30" /><rect x="678" y="250" width="22" height="30" /><rect x="482" y="256" width="36" height="84" /></g>
-            <g fill="#f4c64a" opacity=".3"><rect x="350" y="250" width="22" height="30" /><rect x="628" y="250" width="22" height="30" /><rect x="400" y="296" width="22" height="30" /><rect x="578" y="296" width="22" height="30" /></g>
-            <line x1="500" y1="200" x2="500" y2="172" stroke="#050912" strokeWidth="3" />
-            <rect x="502" y="172" width="10" height="13" fill="#2a4fa0" /><rect x="512" y="172" width="10" height="13" fill="#ddd" /><rect x="522" y="172" width="10" height="13" fill="#c8102e" />
-          </g>
-          <ellipse cx="500" cy="385" rx="420" ry="40" fill="#f4c64a" opacity=".07" />
-        </svg>
-        <div style={{ position: "absolute", inset: 0, boxShadow: "inset 0 0 120px #000" }} />
-        <div style={{ position: "absolute", top: 30, width: "100%", textAlign: "center", textShadow: "0 2px 14px rgba(0,0,0,.6)" }}>
+      <div style={{ position: "relative", borderRadius: 18, overflow: "hidden", background: "#06121e" }}>
+        <div style={{ position: "relative", zIndex: 1, padding: "30px 12px 4px", textAlign: "center", textShadow: "0 2px 14px rgba(0,0,0,.6)" }}>
           <div style={{ fontSize: "clamp(20px, 7.4vw, 38px)", letterSpacing: ".3em", paddingLeft: ".3em", whiteSpace: "nowrap", color: "#fff", fontWeight: 300 }}>{tr("QUINQUENNAT")}</div>
           <div style={{ width: 54, height: 1, background: "#f4c64a", margin: "12px auto" }} />
           <div style={{ fontSize: 15, color: "#cfd6e6" }}>{tr("Une lumière reste allumée. C'est la vôtre.")}</div>
           <div style={{ fontSize: 14, color: "#f4c64a", marginTop: 8, fontFamily: "Fraunces,serif", fontStyle: "italic" }}>{tr("Auriez-vous fait mieux qu'eux ?")}</div>
         </div>
+        <React.Suspense fallback={<div style={{ aspectRatio: "16 / 9" }} />}>
+          <ElyseePixel style={{ display: "block", width: "100%", aspectRatio: "16 / 9" }} />
+        </React.Suspense>
+        <div style={{ position: "absolute", inset: 0, boxShadow: "inset 0 0 80px rgba(0,0,0,.7)", pointerEvents: "none" }} />
       </div>
 
       <div style={{ marginTop: 22, background: C.card2, border: `1px solid ${C.line}`, borderRadius: 14, padding: 14 }}>
@@ -4255,8 +4247,6 @@ export default function App() {
         @keyframes qfall { 0% { transform: translateY(0) rotate(0deg); opacity: 1; } 100% { transform: translateY(105vh) rotate(720deg); opacity: 0.9; } }
         @keyframes qpulse { 0% { box-shadow: 0 0 0 0 rgba(143,209,154,0.5); } 70% { box-shadow: 0 0 0 7px rgba(143,209,154,0); } 100% { box-shadow: 0 0 0 0 rgba(143,209,154,0); } }
         .qwin { animation: qpulse 1.2s ease-out 2; }
-        @keyframes qglow { 0%,100% { opacity: .75 } 50% { opacity: 1 } }
-        .qwinglow { animation: qglow 3.5s ease-in-out infinite; }
         @keyframes qhint { 0% { box-shadow: 0 0 0 0 rgba(244,198,74,.75); } 70% { box-shadow: 0 0 0 11px rgba(244,198,74,0); } 100% { box-shadow: 0 0 0 0 rgba(244,198,74,0); } }
         .qhint { animation: qhint 1.3s ease-out infinite; border-color: var(--gold) !important; }
         @keyframes qdraw { to { stroke-dashoffset: 0; } }
