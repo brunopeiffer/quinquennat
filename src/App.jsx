@@ -582,7 +582,7 @@ const HIST_EVENTS = {
     { id: "h09_recession", contexte: "2009 est la pire récession mondiale depuis la Seconde Guerre mondiale : le commerce international s'effondre, et presque tous les pays développés voient leur production reculer fortement.", an: 3, type: "crise", title: "2009 : la récession", desc: "La production recule fortement et le chômage grimpe.",
       choices: [
         { label: "Plan de relance (investissements publics, prime à la casse)", fx: { croissance: -2.8, chomage: 0.6, solde: -1.3 }, note: "Amortir la crise par la dépense publique." },
-        { label: "Rigueur immédiate", fx: { croissance: -4.0, chomage: 1.3, solde: 0.0, popularite: -4 }, note: "Réduire le déficit en pleine crise aggrave la récession." },
+        { label: "Rigueur immédiate", fx: { croissance: -4.0, chomage: 1.3, solde: 0.4, popularite: -4 }, note: "Réduire le déficit en pleine crise aggrave la récession." },
         { label: "Baisse temporaire de la TVA", fx: { croissance: -3.0, chomage: 0.8, solde: -1.1 }, note: "Soutenir la consommation par les prix." },
       ], reel: 0, reelTexte: "Un plan de relance de 26 milliards d'euros est lancé (investissements publics, prime à la casse). Le PIB recule pourtant de près de 3 % en 2009." },
     { id: "h10_retraites", contexte: "Comme en 2003, le vieillissement démographique pousse à une nouvelle réforme des retraites. Celle de 2010 porte l'âge légal de départ de 60 à 62 ans, provoquant d'importantes manifestations à l'automne.", an: 4, type: "social", title: "Reculer l'âge de la retraite ?", desc: "Les régimes de retraite sont en fort déficit après la crise.",
@@ -930,7 +930,7 @@ const LETTRES = {
     ouvert: "Avec la monnaie unique, plus de dévaluation possible : l'économie se juge sur sa compétitivité. L'euro fort et la concurrence des pays à bas coûts pèsent sur l'industrie.",
     obj: [_lt("solde", "Déficit < 3 %", "wallet", -3, -4, ">"), _lt("dette", "Dette ≤ 60 %", "chart-line", 60.5, 65), _lt("chomage", "Chômage < 8 %", "briefcase", 8, 9)] },
   sarkozy: { texte: "La croissance est correcte, mais les nuages s'accumulent. Gardez le cap des finances publiques et protégez l'emploi si le ciel s'assombrit.",
-    ouvert: "L'économie est ouverte et la finance mondialisée : un krach américain (subprimes) se propage à tout le système, via les banques et le commerce mondial. Le déficit commercial s'installe depuis 2005.",
+    ouvert: "La finance est mondialisée : un krach américain (subprimes) se propage à tout le système, via les banques et le commerce mondial. Le déficit commercial s'installe depuis 2005.",
     obj: [_lt("dette", "Dette < 75 %", "chart-line", 75, 85), _lt("chomage", "Chômage < 10,5 %", "briefcase", 10.5, 12), _lt("solde", "Déficit < 4 %", "wallet", -4, -6, ">")] },
   hollande: { texte: "La zone euro vacille, la dette a bondi et le chômage dépasse 9 %. Ramenez le déficit vers 3 %, inversez la courbe du chômage et ne laissez pas la dette filer.",
     ouvert: "La France a perdu des parts de marché à l'exportation face à l'Allemagne : la compétitivité-coût est au cœur du débat (CICE, pacte de responsabilité). L'euro fort n'aide pas.",
@@ -994,7 +994,7 @@ function victoires(before, after) {
   const v = [];
   if (after.solde >= 0 && before.solde < 0) v.push({ icon: "award", label: tr("Budget à l'équilibre, voire en excédent — exploit historique !") });
   else if (after.solde > -3 && before.solde <= -3) v.push({ icon: "trophy", label: tr("Déficit sous les 3 % — critère européen respecté !") });
-  if (after.dette < before.dette) v.push({ icon: "trending-down", label: tr("La dette recule cette année.") });
+  if (after.dette < before.dette - 0.3) v.push({ icon: "trending-down", label: tr("La dette recule cette année.") });
   if (after.chomage < 7 && before.chomage >= 7) v.push({ icon: "briefcase", label: tr("Chômage repassé sous 7 % !") });
   if (after.croissance > 2) v.push({ icon: "rocket", label: tr("Forte croissance ({a} %) !", { a: fmt(after.croissance, 1) }) });
   if (after.cohesion >= 70 && before.cohesion < 70) v.push({ icon: "heart", label: tr("Société très apaisée.") });
@@ -1082,7 +1082,7 @@ const LEVERS = [
   { id: "fonction", cat: "dep", label: "Masse salariale & effectifs (non-remplacement des départs)", icon: "building-community",
     eur0: 150, eurStep: 5, rate0: null, unit: "", mult: 0.8,
     fx: { popularite: 1, cohesion: 1 }, cho: -0.06,
-    hint: "Traitements des fonctionnaires. Ne pas remplacer les départs en retraite économise gros, mais réduit l'emploi public et le service rendu (idée Retailleau/Lisnard)." },
+    hint: "Traitements des fonctionnaires. Ne pas remplacer les départs en retraite économise gros, mais réduit l'emploi public et le service rendu." },
   { id: "agences", cat: "dep", label: "Agences & opérateurs de l'État", icon: "building-community",
     eur0: 30, eurStep: 3, rate0: null, unit: "", mult: 0.7,
     fx: { popularite: -1, cohesion: 0.5, environnement: 1 }, cho: -0.03,
@@ -1280,7 +1280,7 @@ const EVENTS = [
     desc: "Un géant des hydrocarbures propose d'investir 10 Md€ dans le pays… contre l'autorisation d'un projet controversé et un financement de votre communication.",
     choices: [
       { label: "Accepter le pacte", fx: { solde: 0.3, croissance: 0.4, chomage: -0.2, environnement: -8, integrite: -10 }, note: "Un lobby échange des emplois contre des faveurs ; l'intégrité de la décision publique est en jeu." },
-      { label: "Négocier des contreparties écologiques", fx: { solde: 0.1, croissance: 0.2, environnement: -2, integrite: -2 }, note: "Encadrer un lobby plutôt que céder : préserver l'intérêt général." },
+      { label: "Négocier des contreparties écologiques", fx: { solde: 0.1, croissance: 0.2, environnement: 2, integrite: -1 }, note: "Encadrer un lobby plutôt que céder : préserver l'intérêt général." },
       { label: "Refuser fermement", fx: { croissance: -0.1, integrite: 5, popularite: -1 }, note: "Résister aux groupes de pression renforce la confiance démocratique à long terme." },
     ] },
   { id: "lobby_pharma", type: "lobby", title: "Lobby pharmaceutique",
@@ -1355,7 +1355,7 @@ const EVENTS = [
       { label: "Croiser les fichiers sans stigmatiser", fx: { solde: 0.08, integrite: 1 }, note: "Approche technique et mesurée : un petit gain, sans heurter la cohésion." },
       { label: "Rappeler que la fraude sociale est marginale", fx: { popularite: -2, cohesion: 1 }, note: "Factuellement juste, mais une partie de l'opinion y voit du laxisme." },
     ] },
-  { id: "basezero", type: "opportunite", title: "Réviser toutes les dépenses (budget base zéro)",
+  { id: "basezero", type: "opportunite", title: "Réviser toutes les dépenses (budget base zéro)", echo: { sarkozy: "En 2007, le gouvernement lance une démarche proche : la révision générale des politiques publiques (RGPP), qui passe les dépenses de l'État au crible." },
     desc: "Vos conseillers proposent d'arrêter de reconduire automatiquement les budgets : chaque dépense devrait être justifiée à partir de zéro, chaque année.",
     choices: [
       { label: "Appliquer le budget base zéro à tout l'État", fx: { solde: 0.4, popularite: -2, cohesion: -1, integrite: 2 }, note: "Le « base zéro » force à justifier chaque euro : fort potentiel d'économies, mais lourd à mettre en œuvre et source de conflits avec les administrations." },
@@ -1729,9 +1729,10 @@ function conseillerDetaille(before, after, flags, ctx) {
   if (pedago) emp += tr("À retenir : quand l'activité accélère, les entreprises embauchent et le chômage baisse ; quand elle ralentit, il monte (c'est la loi d'Okun).");
   S.push({ icon: "trending-up", color: C.mint, t: tr("Croissance et emploi"), c: emp.trim(),
     verdict: (() => { const dc = after.chomage - before.chomage, ch = fmt(after.chomage, 1);
-      if (impulse > 3) return dc < -0.1 ? tr("Relance : le chômage recule ({a} %), mais le déficit se creuse.", { a: ch }) : tr("Relance : le déficit se creuse, sans recul du chômage pour l'instant ({a} %).", { a: ch });
-      if (impulse < -3) return dc > 0.1 ? tr("Rigueur : le déficit baisse, mais le chômage monte ({a} %).", { a: ch }) : tr("Rigueur : le déficit baisse et l'emploi tient ({a} % de chômage).", { a: ch });
-      return tr("Votre budget est resté neutre pour l'activité."); })(),
+      const bud = impulse > 3 ? tr("Budget de relance") : impulse < -3 ? tr("Budget de rigueur") : tr("Budget neutre");
+      const cho = dc < -0.1 ? tr("le chômage recule ({a} %)", { a: ch }) : dc > 0.1 ? tr("le chômage monte ({a} %)", { a: ch }) : tr("le chômage est stable ({a} %)", { a: ch });
+      const def = dSol > 0.15 ? tr("le déficit se réduit") : dSol < -0.15 ? tr("le déficit se creuse") : tr("le déficit est stable");
+      return tr("{a} : {b}, et {c}.", { a: bud, b: cho, c: def }); })(),
     chips: [{ k: tr("Croissance"), id: "croissance", v: `${fmt(after.croissance, 1)} %`, tone: after.croissance >= 1.5 ? "ok" : after.croissance < 0.5 ? "ko" : "mid", dir: before.croissance != null && Math.abs(after.croissance - before.croissance) >= 0.1 ? (after.croissance > before.croissance ? "▲" : "▼") : undefined }, chip(tr("Chômage"), before.chomage, after.chomage, 1, " %", "down", 0.1, "chomage")] });
 
   // 4. Société et opinion
@@ -1769,7 +1770,8 @@ function conseillerDetaille(before, after, flags, ctx) {
   if ((after.inegalites ?? 45) > 55) tips.push(tr("Les inégalités sont fortes : les impôts progressifs (revenu, patrimoine) et les aides aux modestes permettent de les réduire."));
   if (after.cohesion < 40) tips.push(tr("La société est tendue : des coupes trop brutales pourraient déclencher grèves ou émeutes."));
   if (marche != null && marche > 5.2) tips.push(tr("Surveillez le taux de vos nouveaux emprunts : s'il continue de monter, les intérêts mangeront une part croissante de votre budget."));
-  else if (after.solde < -3) tips.push(tr("Rappelez-vous : chaque année, votre dette se refinance plus cher. Plus le déficit est réduit tôt, moins la charge d'intérêts s'envolera."));
+  else if (after.solde < -3 && taux != null && tauxPrev != null && taux > tauxPrev + 0.05) tips.push(tr("Rappelez-vous : chaque année, votre dette se refinance plus cher. Plus le déficit est réduit tôt, moins la charge d'intérêts s'envolera."));
+  else if (after.solde < -3) tips.push(tr("Tant que le déficit dépasse 3 %, la dette continue de grossir : chaque point de déficit réduit maintenant allège les intérêts des années suivantes."));
   if (!tips.length) tips.push(tr("Votre situation est équilibrée : gardez le cap, et restez attentif aux imprévus."));
   S.push({ icon: "bulb", color: C.gold, t: tr("Mon conseil pour l'an prochain"), c: tips.slice(0, 2).join(" "), tip: true });
 
@@ -1861,6 +1863,8 @@ function leconDetaillee(game) {
 
   // 2. Croissance et emploi
   let emp = last.chomage < 7 ? tr("Le chômage a baissé à {a} %. ", { a: fmt(last.chomage, 1) }) : last.chomage > 9 ? tr("Le chômage a grimpé à {a} %. ", { a: fmt(last.chomage, 1) }) : tr("Le chômage s'établit à {a} %. ", { a: fmt(last.chomage, 1) });
+  const crises = (game.decisions || []).filter((d) => d.hist).map((d) => (HIST_EVENTS[game.eraId] || []).find((h) => h.id === d.eid)).filter((ev) => ev && ev.type === "crise");
+  if (crises.length && last.chomage > CHOM0 + 0.5) emp += tr("Une partie de cette hausse vient des crises que vous avez traversées ({a}) : aucun gouvernement n'y échappe, mais vos réponses en ont amorti ou aggravé l'effet. ", { a: crises.map((ev) => ev.title).join(", ") });
   emp += tr("Emploi et croissance vont de pair (c'est la loi d'Okun) : quand l'activité accélère, les entreprises embauchent ; quand elle ralentit, le chômage monte. Mais tous les leviers n'agissent pas de la même façon : l'investissement et l'éducation nourrissent la croissance de demain (effet d'offre), tandis qu'une forte hausse d'impôts freine la demande à court terme, et qu'alourdir les cotisations renchérit le coût du travail.");
   S.push({ t: tr("Croissance et emploi"), c: emp });
 
@@ -1876,8 +1880,11 @@ function leconDetaillee(game) {
   // 5. Environnement (conditionnel)
   if (last.environnement > 62)
     S.push({ t: tr("Transition écologique"), c: tr("Vous avez investi pour le climat ({a}/100) : un coût immédiat, mais un bénéfice de long terme — moins de dépendance énergétique et une transition engagée.", { a: fmt(last.environnement, 0) }) });
-  else if (last.environnement < 40)
+  else if (last.environnement < 40 && last.environnement < START.environnement - 2)
     S.push({ t: tr("Transition écologique"), c: tr("L'environnement a été négligé ({a}/100) : des économies à court terme, mais une facture écologique et sanitaire reportée sur les générations suivantes.", { a: fmt(last.environnement, 0) }) });
+
+  else if (last.environnement < 40)
+    S.push({ t: tr("Transition écologique"), c: tr("L'environnement est resté un point faible ({a}/100) : vous ne l'avez pas dégradé, mais la transition écologique n'a pas avancé.", { a: fmt(last.environnement, 0) }) });
 
   // 6. Leçon essentielle (toujours)
   S.push({ t: tr("Ce qu'il faut retenir"), c: tr("Gouverner, c'est arbitrer. Un budget n'est jamais un simple tableur : toute dépense doit être financée, toute économie a un coût social, toute hausse d'impôt pèse sur l'activité. Il n'existe pas de choix parfait, seulement des équilibres à trouver. Le bon gouvernant n'est pas celui qui fait plaisir à tout le monde, mais celui qui concilie des comptes tenables, l'emploi et la cohésion du pays.") });
@@ -1975,7 +1982,7 @@ function IndicatorChip({ m, ind, prev, open, onToggle, mobile }) {
       style={{ position: "relative", textAlign: "left", cursor: "pointer", minWidth: 0, display: "flex", flexDirection: "column", justifyContent: "space-between", gap: 4, background: C.inset, borderRadius: 10, padding: "8px 8px 8px 12px", overflow: "hidden", border: `1px solid ${open ? C.gold : improved ? C.mint : C.line}`, touchAction: "manipulation" }}>
       <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 3, background: col }} />
       <span style={{ display: "flex", alignItems: "center", gap: 3, color: C.sub, fontSize: mobile ? 10.5 : 12, lineHeight: 1.15, minWidth: 0 }}>
-        <Icon n={m.icon.replace("ti-", "")} size={12} />
+        {!mobile && <Icon n={m.icon.replace("ti-", "")} size={12} />}
         <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>{m.label}</span>
         <Icon n="help-circle" size={11} color={open ? C.gold : C.dim} />
       </span>
@@ -2558,7 +2565,7 @@ function ObjBar({ ind }) {
         const col = ok ? C.mint : near ? C.gold : C.coral;
         return (
           <div key={o.id} title={o.label} style={{ display: "flex", alignItems: "center", gap: 4, fontSize: 11, color: col, background: al(col, "18"), border: `1px solid ${al(col, "44")}`, borderRadius: 20, padding: "3px 9px" }}>
-            <Icon n={ok ? "circle-check" : near ? "circle-dot" : "circle-x"} size={13} /> {o.label}
+            <Icon n={ok ? "circle-check" : near ? "circle-dot" : "circle-x"} size={13} /> {o.label}{!ok && <b style={{ fontWeight: 700 }}>{" · "}{tr("vous : {a} %", { a: fmt(o.key === "solde" ? -(ind[o.key] ?? 0) : ind[o.key] ?? 0, o.key === "dette" ? 0 : 1) })}</b>}
           </div>
         );
       })}
@@ -3035,7 +3042,7 @@ function BudgetScreen({ year, indPrev, baseLevels, levels, setLevels, doctrine, 
         <div style={{ display: "grid", gridTemplateColumns: "repeat(4,1fr)", gap: 8, marginTop: 10 }}>
           <PreviewChip label={tr("Solde total")} value={`${fmt(soldeTotal, 1)} %`} tone={soldeTotal < -6 ? "bad" : soldeTotal > -1 ? "good" : "mid"} />
           <PreviewChip label={tr("Dette en {a}", { a: BASE_YEAR + YEARS })} value={`${fmt(detteProjetee, 0)} %`} tone={detteProjetee > 130 ? "bad" : detteProjetee < indPrev.dette ? "good" : "mid"} />
-          <PreviewChip label={tr("Croissance")} value={`${preview.ind.croissance > 0 ? "+" : ""}${fmt(preview.ind.croissance, 1)} %`} delta={preview.ind.croissance - startYear(indPrev, year, doctrine).croissance} />
+          <PreviewChip label={tr("Croissance prévue")} value={`${preview.ind.croissance > 0 ? "+" : ""}${fmt(preview.ind.croissance, 1)} %`} delta={preview.ind.croissance - startYear(indPrev, year, doctrine).croissance} />
           <PreviewChip label={tr("Chômage")} value={`${fmt(preview.ind.chomage, 1)} %`} delta={-(preview.ind.chomage - indPrev.chomage)} />
         </div>
         <button data-calc-toggle="1" onClick={() => setCalcOpen(!calcOpen)} aria-expanded={calcOpen} style={{ display: "block", margin: "8px auto 0", background: "none", border: "none", color: C.dim, fontSize: 12, cursor: "pointer", textDecoration: "underline", minHeight: 36, touchAction: "manipulation" }}>
@@ -3055,7 +3062,7 @@ function BudgetScreen({ year, indPrev, baseLevels, levels, setLevels, doctrine, 
             <span>{alerteDeficit && tr("Déficit très élevé ({a} %). ", { a: fmt(soldeTotal, 1) })}{alerteDette && tr("À ce rythme, la dette grimpe à {a} % du PIB — risque de crise budgétaire. ", { a: fmt(detteProjetee, 0) })}{tr("Pensez à augmenter des recettes ou réduire des dépenses.")}</span>
           </div>
         )}
-        <div style={{ color: C.dim, fontSize: 11, marginTop: 8, textAlign: "center" }}>{tr("Prévision avant événements — les 3 cartes de l'année viendront tout bousculer.")}</div>
+        <div style={{ color: C.dim, fontSize: 11, marginTop: 8, textAlign: "center" }}>{tr("Prévision avant événements : les imprévus de l'année viendront tout bousculer.")}</div>
         {year > 1 && (
           <div style={{ color: C.dim, fontSize: 10.5, marginTop: 4, textAlign: "center", fontStyle: "italic", lineHeight: 1.4 }}>
             {tr("Le solde repart de sa base chaque année : vos choix budgétaires durables sont conservés, mais les chocs ponctuels de l'an dernier ne se répètent pas. Seule la")} <b style={{ fontStyle: "normal", color: C.sub }}>{tr("dette")}</b> {tr("s'accumule.")}
@@ -3277,6 +3284,17 @@ const REACT = {   // [échelle d'un effet « marquant », réaction si bon pour 
   dette: [1, "La dette recule.", "La dette s'alourdit.", true],
   inegalites: [2, "Les ménages modestes y gagnent.", "Les écarts entre riches et pauvres se creusent.", true],
 };
+// Choc commun : un effet défavorable présent dans TOUTES les réponses (la crise elle-même) ; on en retient la part la plus faible
+const CHOC_SENS = { croissance: -1, chomage: 1, solde: -1, dette: 1, inflation: 1 };
+function chocCommun(choices) {
+  const c = {};
+  for (const [k, sg] of Object.entries(CHOC_SENS)) {
+    const v = choices.map((ch) => (ch.fx || {})[k] ?? 0);
+    if (choices.length > 1 && v.every((x) => x * sg > 0.05)) c[k] = sg < 0 ? Math.max(...v) : Math.min(...v);
+  }
+  return c;
+}
+const sansChoc = (fx, choc) => Object.fromEntries(Object.entries(fx || {}).map(([k, v]) => [k, choc[k] != null ? +(v - choc[k]).toFixed(2) : v]));
 function reactions(fx) {
   const r = Object.entries(fx).filter(([k, v]) => REACT[k] && Math.abs(v) >= 0.05).map(([k, v]) => {
     const [sc, ok, ko, inv] = REACT[k]; const good = inv ? v < 0 : v > 0;
@@ -3294,6 +3312,7 @@ function EventScreen({ event, index, total, onChoose }) {
   const confirmRef = React.useRef(null);
   const pick = (i) => { setSel(i); setNudge(false); setTimeout(() => confirmRef.current?.scrollIntoView({ behavior: "smooth", block: "nearest" }), 60); };
   const letter = (i) => "ABCDEF"[i];
+  const choc = chocCommun(event.choices || []), aChoc = Object.keys(choc).length > 0;
   return (
     <div>
       {/* En-tête : numéro d'événement bien visible + progression */}
@@ -3308,10 +3327,11 @@ function EventScreen({ event, index, total, onChoose }) {
         </div>
         {event.hist && <div style={{ display: "inline-flex", alignItems: "center", gap: 5, marginLeft: 8, background: al(C.gold, "26"), color: C.gold, fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20, marginBottom: 10 }}><Icon n="history" size={13} /> {CHAIN_MODE ? tr("Dossier historique · uchronie") : tr("Événement historique réel")}</div>}
         {event.prosp && <div data-badge-prosp="1" style={{ display: "inline-flex", alignItems: "center", gap: 5, marginLeft: 8, background: event.crise ? al(C.coral, "26") : al(C.mint, "26"), color: event.crise ? C.coral : C.mint, fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20, marginBottom: 10 }}><Icon n={event.crise ? "alert-triangle" : "sparkles"} size={13} /> {event.crise ? tr("Crise mondiale imaginée") : tr("Scénario imaginé")}</div>}
-        {!event.hist && CURRENT_ERA.id !== "today" && <div style={{ display: "inline-flex", alignItems: "center", gap: 5, marginLeft: 8, background: C.line, color: C.dim, fontSize: 11, padding: "3px 10px", borderRadius: 20, marginBottom: 10 }}>{tr("Situation imaginée (non historique)")}</div>}
+        {!event.hist && CURRENT_ERA.id !== "today" && <div style={{ display: "inline-flex", alignItems: "center", gap: 5, marginLeft: 8, background: C.line, color: C.dim, fontSize: 11, padding: "3px 10px", borderRadius: 20, marginBottom: 10 }}>{event.echo?.[CURRENT_ERA.id] ? tr("Situation inspirée de faits réels") : tr("Situation imaginée (non historique)")}</div>}
         <h3 style={{ margin: "0 0 6px", color: C.ink, fontSize: 19, fontFamily: "Fraunces,serif", fontWeight: 600 }}>{event.title}</h3>
         {event.again && <div data-again="1" style={{ color: C.gold, fontSize: 12.5, fontWeight: 600, margin: "0 0 4px" }}>{tr("Cette situation revient : elle n'est pas réglée.")}</div>}
         <p style={{ margin: "0 0 14px", color: C.sub, fontSize: 13.5, lineHeight: 1.6 }}>{event.desc}</p>
+        {event.echo?.[CURRENT_ERA.id] && <HistContext text={tr(event.echo[CURRENT_ERA.id])} label={tr("Ce qui s'est passé à l'époque")} />}
         {event.contexte && <HistContext text={event.contexte} label={event.prosp ? (event.crise ? tr("Pourquoi cette crise ?") : tr("Pourquoi ce scénario ?")) : undefined} />}
         {/* Consigne claire */}
 {done ? (
@@ -3319,7 +3339,7 @@ function EventScreen({ event, index, total, onChoose }) {
             <div style={{ color: C.dim, fontSize: 12, textTransform: "uppercase", letterSpacing: ".06em" }}>{tr("Votre décision")}</div>
             <div style={{ color: C.ink, fontSize: 16, fontWeight: 600, margin: "2px 0 10px" }}>{done.label}</div>
             <div style={{ display: "grid", gap: 6 }}>
-              {(() => { const rs = reactions(done.fx); return rs.length ? rs.map((x, i) => (
+              {(() => { const rs = reactions(aChoc ? sansChoc(done.fx, choc) : done.fx); return rs.length ? rs.map((x, i) => (
                 <div key={i} className="qslide" style={{ animationDelay: `${0.15 + i * 0.45}s`, display: "flex", gap: 8, alignItems: "flex-start", background: al(x.good ? C.mint : C.coral, "1A"), border: `1px solid ${al(x.good ? C.mint : C.coral, "55")}`, borderRadius: 10, padding: "9px 12px", color: C.ink, fontSize: 14, lineHeight: 1.45 }}>
                   <PixSprite name={x.good ? "clap" : "horn"} color="#1a1426" pal={x.good ? { y: "#f6c45a" } : { r: "#e0524f", w: "#f2efe6" }} style={{ marginTop: 2 }} /><span>{x.text}</span>
                 </div>
@@ -3328,6 +3348,7 @@ function EventScreen({ event, index, total, onChoose }) {
             {Object.values(done.fx || {}).some(Boolean) && <div className="qslide" style={{ animationDelay: "0.9s", marginTop: 10 }}>
               <div style={{ color: C.dim, fontSize: 12, marginBottom: 4 }}>{tr("Les effets exacts de votre choix :")}</div>
               <ChoiceFx fx={done.fx} />
+              {aChoc && <div data-choc="1" style={{ marginTop: 8, fontSize: 12.5, color: C.sub, lineHeight: 1.5 }}>{tr("Dont le choc de la crise, subi quelle que soit votre réponse :")}<div style={{ marginTop: 4 }}><ChoiceFx fx={choc} /></div></div>}
             </div>}
             {done.note && <div className="qslide" style={{ animationDelay: "1.2s", marginTop: 10, fontSize: 13, color: C.sub, lineHeight: 1.55, background: C.inset, border: `1px solid ${C.line}`, borderRadius: 8, padding: "8px 10px" }}><PixSprite name="bulb" color="#1a1426" pal={{ y: "#f6c45a", w: "#fff6d0", g: "#8d89a6" }} style={{ verticalAlign: -3 }} /> <b style={{ color: C.gold, fontWeight: 600 }}>{tr("Le saviez-vous ?")}</b> {done.note}</div>}
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
@@ -3340,6 +3361,7 @@ function EventScreen({ event, index, total, onChoose }) {
         <div style={{ display: "flex", alignItems: "center", gap: 8, color: C.gold, fontSize: 17, fontWeight: 700, marginBottom: 2 }}>
           <Icon n="help-circle" size={20} /> {tr("Que décidez-vous ?")}
         </div>
+        {aChoc && <div data-choc-avant="1" style={{ display: "flex", gap: 8, alignItems: "flex-start", background: al(C.coral, "1A"), border: `1px solid ${al(C.coral, "55")}`, borderRadius: 10, padding: "8px 12px", color: C.ink, fontSize: 13, lineHeight: 1.5, margin: "4px 0 10px" }}><Icon n="alert-triangle" size={16} color={C.coral} style={{ flexShrink: 0, marginTop: 2 }} /><span>{tr("Cette crise frappe quoi que vous décidiez : toutes les réponses font reculer l'économie. Votre choix décide seulement de l'ampleur des dégâts.")}</span></div>}
         <div style={{ color: C.sub, fontSize: 13, marginBottom: 12 }}>{tr("Une seule réponse possible : touchez une proposition, puis validez.")}</div>
         <div role="radiogroup" aria-label={tr("Propositions")} style={{ display: "grid", gap: 6 }}>
           {event.choices.map((ch, i) => (
@@ -3775,9 +3797,15 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
           </div>
         );
       })()}
+      {(() => { const miss = chute ? [] : getObjectifs().filter((o) => !o.ok(ind)); return miss.length > 0 && (
+        <div data-objectifs-manques="1" style={{ display: "flex", gap: 8, alignItems: "flex-start", background: al(C.gold, "1A"), border: `1px solid ${al(C.gold, "66")}`, borderRadius: 10, padding: "9px 12px", color: C.ink, fontSize: 13.5, lineHeight: 1.45, marginBottom: 10 }}>
+          <Icon n="target" size={18} color={C.gold} style={{ marginTop: 1, flexShrink: 0 }} />
+          <span><b style={{ fontWeight: 600 }}>{tr(miss.length > 1 ? "Lettre de mission : {a} objectifs ne sont pas tenus pour l'instant." : "Lettre de mission : 1 objectif n'est pas tenu pour l'instant.", { a: miss.length })}</b> {miss.map((o) => tr("{a} (vous : {b} %)", { a: o.label, b: fmt(o.key === "solde" ? -(ind[o.key] ?? 0) : ind[o.key] ?? 0, o.key === "dette" ? 0 : 1) })).join(" · ")}</span>
+        </div>
+      ); })()}
       <BilanCards ind={ind} indBefore={indBefore} blocks={blocks} />
 
-      {tip && (
+      {tip && year < YEARS && (
         <div data-conseil-tip="1" style={{ marginTop: 12, padding: "10px 12px", borderRadius: 10, background: al(C.gold, "1F"), border: `1px solid ${al(C.gold, "66")}`, display: "flex", gap: 8, alignItems: "flex-start", color: C.ink, fontSize: 13.5, lineHeight: 1.5 }}>
           <Icon n="bulb" size={18} color={C.gold} /><span><b style={{ fontWeight: 600 }}>{tr("Conseil pour l'an prochain :")}</b> {tip.c}</span>
         </div>
@@ -4103,7 +4131,8 @@ function HistoryComparison({ game }) {
     { label: tr("Chômage (%)"), vous: me.chomage, reel: f.chomage, mieux: me.chomage < f.chomage, d: 1 },
     { label: tr("Inflation (%)"), vous: me.inflation ?? 0, reel: f.inflation, mieux: (me.inflation ?? 0) < f.inflation, d: 1 },
   ];
-  const nb = rows.filter((r) => r.mieux).length;
+  for (const r of rows) r.egal = fmt(r.vous, r.d) === fmt(r.reel, r.d);
+  const nb = rows.filter((r) => r.mieux && !r.egal).length;
   const hist = (HIST_EVENTS[e.id] || []);
   const mine = (game.decisions || []).filter((d) => d.hist);
   return (
@@ -4118,9 +4147,9 @@ function HistoryComparison({ game }) {
         {rows.map((r) => (
           <div key={r.label} style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: "4px 10px", background: C.inset, border: `1px solid ${C.line}`, borderRadius: 9, padding: "9px 10px" }}>
             <span style={{ flex: "1 1 140px", color: C.ink, fontSize: 13 }}>{r.label}</span>
-            <span style={{ width: 70, textAlign: "right", fontFamily: "monospace", color: r.mieux ? C.mint : C.coral, fontWeight: 600 }}>{fmt(r.vous, r.d)}</span>
+            <span style={{ width: 70, textAlign: "right", fontFamily: "monospace", color: r.egal ? C.ink : r.mieux ? C.mint : C.coral, fontWeight: 600 }}>{fmt(r.vous, r.d)}</span>
             <span style={{ width: 70, textAlign: "right", fontFamily: "monospace", color: C.sub }}>{fmt(r.reel, r.d)}</span>
-            <span style={{ flexBasis: "100%", textAlign: "right", fontSize: 11.5, color: r.mieux ? C.mint : C.coral }}>{r.mieux ? tr("✓ mieux") : tr("moins bien")}</span>
+            <span style={{ flexBasis: "100%", textAlign: "right", fontSize: 11.5, color: r.egal ? C.sub : r.mieux ? C.mint : C.coral }}>{r.egal ? tr("= à égalité") : r.mieux ? tr("✓ mieux") : tr("moins bien")}</span>
           </div>
         ))}
       </div>
@@ -4135,7 +4164,7 @@ function HistoryComparison({ game }) {
               return (
                 <div key={i} style={{ background: C.inset, border: `1px solid ${C.line}`, borderRadius: 10, padding: "10px 12px" }}>
                   <div style={{ display: "flex", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-                    <b style={{ color: C.ink, fontSize: 13 }}>{BASE_YEAR + d.year} · {ev.title}</b>
+                    <b style={{ color: C.ink, fontSize: 13 }}>{String(ev.title).startsWith(String(BASE_YEAR + d.year)) ? ev.title : `${BASE_YEAR + d.year} · ${ev.title}`}</b>
                     <span style={{ fontSize: 11.5, fontWeight: 600, color: same ? C.mint : C.gold }}>{same ? tr("Même choix que l'Histoire") : tr("Choix différent")}</span>
                   </div>
                   <div style={{ fontSize: 12.5, color: C.sub, marginTop: 4 }}><b>{tr("Vous :")}</b> {d.choice}</div>
@@ -4451,10 +4480,11 @@ export default function App() {
         .qvibe { animation: qvibe 2.2s ease-in-out infinite, qring 2.2s ease-out infinite; }
         .qvibe3 { display: inline-block; animation: qvibe 2.2s ease-in-out 3, qring 2.2s ease-out 3; border-radius: 8px; }
         ::-webkit-scrollbar { height: 8px; width: 8px; } ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }`}</style>
-      <select value={lang} onChange={(e) => changeLang(e.target.value)} aria-label={tr("Langue / Language")}
+      {/* La langue se choisit avant la partie : en jeu, le sélecteur recouvrirait l'en-tête sur téléphone */}
+      {["home", "mission", "era"].includes(screen) && <select value={lang} onChange={(e) => changeLang(e.target.value)} aria-label={tr("Langue / Language")}
         style={{ position: "fixed", top: 12, right: 58, zIndex: 40, height: 38, borderRadius: 10, cursor: "pointer", background: C.card, border: `1px solid ${C.line}`, color: C.gold, fontSize: 13, fontWeight: 600, padding: "0 6px" }}>
         {Object.entries(LANGS).map(([id, name]) => <option key={id} value={id}>{id.toUpperCase()} · {name}</option>)}
-      </select>
+      </select>}
       <button onClick={() => setTheme(theme === "light" ? "dark" : "light")} title={theme === "light" ? tr("Passer en mode sombre") : tr("Passer en mode clair")}
         style={{ position: "fixed", top: 12, right: 12, zIndex: 40, width: 38, height: 38, borderRadius: 10, cursor: "pointer", background: C.card, border: `1px solid ${C.line}`, color: C.gold, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1 }}>{theme === "light" ? "☾" : "☀"}</span>
