@@ -851,5 +851,14 @@
   "Au-dessus de votre record ({a}) !": "Above your record ({a})!",
   "Votre record : {a}.": "Your record: {a}.",
   "Vous seriez 1er·e du classement {a} sur cet appareil.": "You would be 1st in the {a} ranking on this device.",
-  "Vous seriez {a}ᵉ du classement {b} sur cet appareil, à {c} points de {d}.": "You would be #{a} in the {b} ranking on this device, {c} points behind {d}."
+  "Vous seriez {a}ᵉ du classement {b} sur cet appareil, à {c} points de {d}.": "You would be #{a} in the {b} ranking on this device, {c} points behind {d}.",
+  "Le jour du vote, votre popularité ({a}/100) a suffi : les électeurs jugent d'abord sur leur confiance en vous, pas seulement sur les objectifs chiffrés.": "On election day, your popularity ({a}/100) was enough: voters judge first on their trust in you, not only on the numerical targets.",
+  "Mais le jour du vote, votre popularité n'était que de {a}/100 : en dessous de 38, on n'est pas réélu·e, même avec un bon bilan.": "But on election day, your popularity was only {a}/100: below 38, you cannot be re-elected, even with a good record.",
+  "votre réponse « {a} »": "your answer “{a}”",
+  "Déduit de vos budgets et de vos réponses aux événements.": "Based on your budgets and your answers to events.",
+  "Défi de la semaine :": "Challenge of the week:",
+  "réussi pour l'instant ✓": "achieved so far ✓",
+  "pas encore atteint.": "not achieved yet.",
+  "Une entreprise nationale peut devenir leader mondial de son secteur si l'État investit.": "A national company could become a world leader in its sector if the State invests.",
+  "Aides & minima sociaux (allocations, aides au logement…)": "Welfare & minimum income (benefits, housing aid…)"
 }

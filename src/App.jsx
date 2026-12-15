@@ -893,7 +893,7 @@ async function setLanguage(l) {
   try { document.documentElement.lang = lang; } catch {}
 }
 const fmt = (n, d = 0) => (n ?? 0).toLocaleString(LOCALES[LANG] || "fr-FR", { maximumFractionDigits: d, minimumFractionDigits: d });
-const codeLabel = (c) => (c === "CLASSE" ? tr("Classe").toUpperCase() : c);   // code de classe par défaut : identifiant interne, affiché traduit
+const codeLabel = (c) => (c === "CLASSE" ? tr("Classe").toUpperCase() : /^DEFI\d+-\d{4}$/.test(c || "") ? tr("Défi de la semaine") : c);   // code de classe par défaut : identifiant interne, affiché traduit
 
 // Équivalence concrète d'un montant en Md€ : euros par habitant et par an
 const parHabitant = (md) => (md * 1000) / POP_FR;   // €/habitant/an
@@ -912,7 +912,7 @@ const OBJECTIFS = [
 /* ---------- Lettres de mission : objectifs propres à chaque époque + rappel « économie ouverte » ----------
    Les cibles sont des seuils de fin de mandat. Le commerce extérieur n'est pas modélisé : il est évoqué
    dans « rappel d'époque » (contexte pédagogique), sans effet sur le score. */
-const _lt = (key, lab, icon, okV, nearV, dir = "<") => ({ id: key + lab, key, label: lab, icon, ok: (i) => (dir === "<" ? (i[key] ?? 0) < okV : (i[key] ?? 0) > okV), near: (i) => (dir === "<" ? (i[key] ?? 0) < nearV : (i[key] ?? 0) > nearV) });
+const _lt = (key, lab, icon, okV, nearV, dir = "<") => ({ id: key + lab, key, label: lab, icon, seuil: Math.abs(okV), ok: (i) => (dir === "<" ? (i[key] ?? 0) < okV : (i[key] ?? 0) > okV), near: (i) => (dir === "<" ? (i[key] ?? 0) < nearV : (i[key] ?? 0) > nearV) });
 const LETTRES = {
   giscard: { texte: "La guerre du Kippour a quadruplé le prix du pétrole et la France, qui en importe presque tout, s'appauvrit. L'inflation, largement importée, ne dépend guère de vous. Les Français attendent donc d'autres résultats : contenir le chômage, garder des comptes publics sains et préserver la cohésion du pays. Vous ne pourrez pas tout obtenir à la fois.",
     ouvert: "Le pétrole se paie en dollars : la facture énergétique creuse le déficit commercial et importe de l'inflation. Le franc, sorti du « serpent » européen en 1974, est fragile.",
@@ -996,7 +996,7 @@ function victoires(before, after) {
   else if (after.solde > -3 && before.solde <= -3) v.push({ icon: "trophy", label: tr("Déficit sous les 3 % — critère européen respecté !") });
   if (after.dette < before.dette - 0.3) v.push({ icon: "trending-down", label: tr("La dette recule cette année.") });
   if (after.chomage < 7 && before.chomage >= 7) v.push({ icon: "briefcase", label: tr("Chômage repassé sous 7 % !") });
-  if (after.croissance > 2) v.push({ icon: "rocket", label: tr("Forte croissance ({a} %) !", { a: fmt(after.croissance, 1) }) });
+  if (after.croissance > 2.5 && after.croissance >= before.croissance - 0.2) v.push({ icon: "rocket", label: tr("Forte croissance ({a} %) !", { a: fmt(after.croissance, 1) }) });
   if (after.cohesion >= 70 && before.cohesion < 70) v.push({ icon: "heart", label: tr("Société très apaisée.") });
   if (after.integrite >= 80 && before.integrite < 80) v.push({ icon: "shield-check", label: tr("Exemplarité : mains propres.") });
   if (after.environnement >= 65 && before.environnement < 65) v.push({ icon: "leaf", label: tr("Belle avancée écologique.") });
@@ -1063,7 +1063,7 @@ const LEVERS = [
     eur0: 155, eurStep: 4, rate0: null, unit: "", mult: 1.0,
     fx: { popularite: 1, cohesion: 2 }, cho: -0.04,
     hint: "Dépense publique d'éducation (État + collectivités). Investissement dans le capital humain : rendement de long terme sur la croissance." },
-  { id: "aides", cat: "dep", label: "Aides & minima sociaux (RSA, APL, prime d'activité)", icon: "heart-handshake",
+  { id: "aides", cat: "dep", label: "Aides & minima sociaux (allocations, aides au logement…)", icon: "heart-handshake",
     eur0: 70, eurStep: 5, rate0: null, unit: "", mult: 1.3,
     fx: { popularite: 2, cohesion: 3 },
     hint: "Fort multiplicateur : versées à des ménages modestes, elles sont presque entièrement dépensées." },
@@ -1121,11 +1121,22 @@ const PROFIL_POIDS = {
   competitivite: { is: -1.5, cotpat: -1.5, cotsal: -0.5, ir: -0.5, patrimoine: -1, invest: 1, fonction: -1, agences: -1, subventions: -0.5 },
   souverainete: { defense: 2, securite: 1.5 },
 };
-function profilJoueur(levels, base = {}) {
+// Une réponse à un événement vaut un cran de levier pour le profil qu'elle traduit
+function profilDecision(fx) {
+  const solde = (fx.solde || 0) + (fx.soldeDur || 0);
+  if ((fx.egalite || 0) > 0 || (fx.environnement || 0) > 0) return "solidarite";
+  if (solde > 0) return "rigueur";
+  if ((fx.cohesion || 0) > 0 && solde < 0) return "solidarite";
+  if ((fx.croissance || 0) > 0) return "competitivite";
+  return null;
+}
+function profilJoueur(levels, base = {}, decisions = [], eraId = null) {
   const moves = LEVERS.map((l) => ({ l, d: (levels[l.id] || 0) - (base[l.id] || 0) })).filter((m) => m.d);
+  const pool = [...(HIST_EVENTS[eraId] || []), ...EVENTS];
+  const evs = decisions.map((d) => { const ev = pool.find((e) => e.id === d.eid), c = ev && ev.choices[d.ci]; return c ? { txt: d.choice, prof: profilDecision(c.fx || {}) } : null; }).filter((x) => x && x.prof);
   const sc = DOCTRINES.map((doc) => {
-    const parts = moves.map((m) => ({ ...m, v: (PROFIL_POIDS[doc.id][m.l.id] || 0) * m.d })).filter((p) => p.v > 0).sort((a, b) => b.v - a.v);
-    return { doc, v: Math.max(0, moves.reduce((t, m) => t + (PROFIL_POIDS[doc.id][m.l.id] || 0) * m.d, 0)), parts };
+    const parts = [...moves.map((m) => ({ ...m, v: (PROFIL_POIDS[doc.id][m.l.id] || 0) * m.d })), ...evs.filter((x) => x.prof === doc.id).map((x) => ({ ...x, v: 1 }))].filter((p) => p.v > 0).sort((a, b) => b.v - a.v);
+    return { doc, v: Math.max(0, moves.reduce((t, m) => t + (PROFIL_POIDS[doc.id][m.l.id] || 0) * m.d, 0) + evs.filter((x) => x.prof === doc.id).length), parts };
   }).sort((a, b) => b.v - a.v);
   const tot = sc.reduce((t, x) => t + x.v, 0);
   return { sc, tot, top: sc[0], mixte: sc[1].v > 0 && sc[1].v >= sc[0].v * 0.8 };
@@ -1374,7 +1385,7 @@ const EVENTS = [
       { label: "Reconduire les budgets comme d'habitude", fx: { solde: -0.1 }, note: "La reconduction automatique (base historique) est simple mais laisse filer les dépenses devenues inefficaces." },
     ] },
   { id: "tech", type: "opportunite", title: "Champion industriel à soutenir",
-    desc: "Une entreprise nationale peut devenir leader mondial des batteries si l'État investit.",
+    desc: "Une entreprise nationale peut devenir leader mondial de son secteur si l'État investit.",
     choices: [
       { label: "Investir dans le champion national", fx: { solde: -0.6, croissance: 0.4, chomage: -0.2, environnement: 3 }, note: "La politique industrielle parie sur l'avenir : risquée mais potentiellement gagnante." },
       { label: "Prêt garanti seulement", fx: { croissance: 0.2, integrite: 1 }, note: "Soutenir sans dépenser directement (garantie publique)." },
@@ -1564,7 +1575,7 @@ const HIST_COND = {
   h12_impots: (i) => i.solde <= -4.5,     // « Le déficit atteint 5 % du PIB »
   h14_pacte: (i) => i.chomage > 10,       // « Le chômage dépasse 10 % »
 };
-const GENERIC_HIST = ["secheresse", "canicule", "hopital", "greve", "delocalisation", "lobby_agro", "lobby_finance", "lobby_energie", "ethique_emploi", "ethique_scandale", "fraude_fisc", "basezero"];
+const GENERIC_HIST = ["secheresse", "canicule", "hopital", "greve", "delocalisation", "lobby_agro", "lobby_finance", "lobby_energie", "ethique_emploi", "ethique_scandale", "fraude_fisc", "basezero", "lobby_pharma", "inflation", "tech"];
 // Mélange l'ORDRE des propositions d'un événement. Sans cela, la position d'une proposition était un indice
 // (les propositions modérées étaient presque toujours en 2e position : « toujours choisir la 2e » gagnait 100 % des parties).
 // L'ordre est fixé par la graine (code de classe + événement) : identique pour toute la classe, différent d'un événement à l'autre.
@@ -1788,7 +1799,7 @@ function conseillerDetaille(before, after, flags, ctx) {
   if (after.chomage > before.chomage + 0.2) tips.push(tr("Le chômage monte : évitez d'alourdir le coût du travail et pensez à l'investissement, qui crée des emplois."));
   if ((after.inegalites ?? 45) > 55) tips.push(tr("Les inégalités sont fortes : les impôts progressifs (revenu, patrimoine) et les aides aux modestes permettent de les réduire."));
   if (after.cohesion < 40) tips.push(tr("La société est tendue : des coupes trop brutales pourraient déclencher grèves ou émeutes."));
-  if (marche != null && marche > 5.2) tips.push(tr("Surveillez le taux de vos nouveaux emprunts : s'il continue de monter, les intérêts mangeront une part croissante de votre budget."));
+  if (marche != null && marche > 5.2 && marchePrev != null && marche > marchePrev + 0.1) tips.push(tr("Surveillez le taux de vos nouveaux emprunts : s'il continue de monter, les intérêts mangeront une part croissante de votre budget."));
   else if (after.solde < -3 && taux != null && tauxPrev != null && taux > tauxPrev + 0.05) tips.push(tr("Rappelez-vous : chaque année, votre dette se refinance plus cher. Plus le déficit est réduit tôt, moins la charge d'intérêts s'envolera."));
   else if (after.solde < -3) tips.push(tr("Tant que le déficit dépasse 3 %, la dette continue de grossir : chaque point de déficit réduit maintenant allège les intérêts des années suivantes."));
   if (!tips.length) tips.push(tr("Votre situation est équilibrée : gardez le cap, et restez attentif aux imprévus."));
@@ -1859,7 +1870,13 @@ function expliquerFin(game) {
   p.push(detteDelta > 2 ? tr("la dette est passée de {a} % à {b} % (+{c} points)", { a: fmt(DETTE0, 0), b: fmt(last.dette, 0), c: fmt(detteDelta, 0) }) : detteDelta < -2 ? tr("la dette a reculé de {a} % à {b} %", { a: fmt(DETTE0, 0), b: fmt(last.dette, 0) }) : tr("la dette est restée stable ({a} %)", { a: fmt(last.dette, 0) }));
   p.push(last.chomage < 7 ? tr("le chômage a baissé à {a} %", { a: fmt(last.chomage, 1) }) : last.chomage > 9 ? tr("le chômage a grimpé à {a} %", { a: fmt(last.chomage, 1) }) : tr("le chômage s'établit à {a} %", { a: fmt(last.chomage, 1) }));
   if (last.integrite < 40) p.push(tr("et votre intégrité, entamée ({a}/100), a nourri les scandales", { a: fmt(last.integrite, 0) }));
-  return p.join(", ") + ".";
+  // Le vote dépend d'abord de la popularité (voir ending) : le dire, sinon un bon bilan battu paraît injuste
+  const e = ending(game.ind, scoreBreakdown(game.ind)), pop = fmt(game.ind.popularite, 0);
+  const vote = ["triomphe", "reelu"].includes(e.key) ? tr("Le jour du vote, votre popularité ({a}/100) a suffi : les électeurs jugent d'abord sur leur confiance en vous, pas seulement sur les objectifs chiffrés.", { a: pop })
+    : e.key === "battu" && game.ind.popularite >= 45 ? ""
+    : ["battu", "desavoue"].includes(e.key) ? tr("Mais le jour du vote, votre popularité n'était que de {a}/100 : en dessous de 38, on n'est pas réélu·e, même avec un bon bilan.", { a: Math.floor(game.ind.popularite) })
+    : "";
+  return p.join(", ") + "." + (vote ? " " + vote : "");
 }
 
 // Bilan pédagogique développé : analyse par domaine des conséquences des choix
@@ -2502,7 +2519,7 @@ function ChainHeritage({ chain }) {
   );
 }
 
-function Mission({ team, doctrine, onGo, chain = null }) {
+function Mission({ team, doctrine, onGo, chain = null, defi = null }) {
   const [infoChiffres, setInfoChiffres] = useState(false);
   return (
     <div>
@@ -2524,6 +2541,7 @@ function Mission({ team, doctrine, onGo, chain = null }) {
               <Icon n={o.icon} size={15} color={C.dim} /> {o.label}
             </div>
           ))}
+          {defi && <div data-defi-mission="1" style={{ marginTop: 10, paddingTop: 10, borderTop: `1px solid ${C.line}`, fontSize: 13.5, color: C.ink, lineHeight: 1.45 }}><b style={{ color: C.gold, fontWeight: 600 }}>{tr("Défi de la semaine :")}</b> {tr(defi.label)}</div>}
         </div>
         <div style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, padding: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 7, color: C.gold, fontSize: 14, fontWeight: 500, marginBottom: 10 }}><Icon n="trophy" size={18} /> {tr("Comment vous êtes noté·e")}</div>
@@ -3813,7 +3831,9 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
       {(() => { const miss = chute ? [] : getObjectifs().filter((o) => !o.ok(ind)); return miss.length > 0 && (
         <div data-objectifs-manques="1" style={{ display: "flex", gap: 8, alignItems: "flex-start", background: al(C.gold, "1A"), border: `1px solid ${al(C.gold, "66")}`, borderRadius: 10, padding: "9px 12px", color: C.ink, fontSize: 13.5, lineHeight: 1.45, marginBottom: 10 }}>
           <Icon n="target" size={18} color={C.gold} style={{ marginTop: 1, flexShrink: 0 }} />
-          <span><b style={{ fontWeight: 600 }}>{tr(miss.length > 1 ? "Lettre de mission : {a} objectifs ne sont pas tenus pour l'instant." : "Lettre de mission : 1 objectif n'est pas tenu pour l'instant.", { a: miss.length })}</b> {miss.map((o) => tr("{a} (vous : {b} %)", { a: o.label, b: fmt(o.key === "solde" ? -(ind[o.key] ?? 0) : ind[o.key] ?? 0, o.key === "dette" ? 0 : 1) })).join(" · ")}</span>
+          <span><b style={{ fontWeight: 600 }}>{tr(miss.length > 1 ? "Lettre de mission : {a} objectifs ne sont pas tenus pour l'instant." : "Lettre de mission : 1 objectif n'est pas tenu pour l'instant.", { a: miss.length })}</b> {miss.map((o) => { const v = o.key === "solde" ? -(ind[o.key] ?? 0) : ind[o.key] ?? 0; let dec = o.key === "dette" ? 0 : 1;
+            while (dec < 2 && o.seuil != null && fmt(v, dec) === fmt(o.seuil, dec)) dec++;   // ne jamais afficher la valeur du seuil pour un objectif manqué
+            return tr("{a} (vous : {b} %)", { a: o.label, b: fmt(v, dec) }); }).join(" · ")}</span>
         </div>
       ); })()}
       {ctx.code && !chute && (() => {
@@ -3821,12 +3841,14 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
         const rec = (lsGet(RECORDS_KEY) || {})[ctx.eraId || "today"];
         const devant = (lsGet(lbKey(ctx.code, ctx.level)) || []).filter((x) => x.team !== ctx.team && x.score > now).sort((a, b) => a.score - b.score);
         const autres = (lsGet(lbKey(ctx.code, ctx.level)) || []).filter((x) => x.team !== ctx.team).length;
+        const defi = defiDuCode(ctx.code), defiOk = defi && defi.ok({ ind, levels: ctx.levels || {}, history: history || [] }, ending(ind, scoreBreakdown(ind)));
         return (
           <div data-course="1" style={{ display: "flex", gap: 8, alignItems: "flex-start", background: C.card, border: `1px solid ${C.line}`, borderRadius: 10, padding: "9px 12px", color: C.sub, fontSize: 13, lineHeight: 1.5, marginBottom: 10 }}>
             <Icon n="trophy" size={17} color={C.gold} style={{ flexShrink: 0, marginTop: 1 }} />
             <span>{tr("Si le mandat s'arrêtait là : {a} points.", { a: now })}
               {rec != null && " " + (now > rec ? tr("Au-dessus de votre record ({a}) !", { a: fmt(rec, 0) }) : tr("Votre record : {a}.", { a: fmt(rec, 0) }))}
-              {autres > 0 && " " + (devant.length === 0 ? tr("Vous seriez 1er·e du classement {a} sur cet appareil.", { a: codeLabel(ctx.code) }) : tr("Vous seriez {a}ᵉ du classement {b} sur cet appareil, à {c} points de {d}.", { a: devant.length + 1, b: codeLabel(ctx.code), c: Math.round(devant[0].score - now) + 1, d: devant[0].team }))}</span>
+              {autres > 0 && " " + (devant.length === 0 ? tr("Vous seriez 1er·e du classement {a} sur cet appareil.", { a: codeLabel(ctx.code) }) : tr("Vous seriez {a}ᵉ du classement {b} sur cet appareil, à {c} points de {d}.", { a: devant.length + 1, b: codeLabel(ctx.code), c: Math.round(devant[0].score - now) + 1, d: devant[0].team }))}
+              {defi && <span data-defi-suivi="1" style={{ display: "block", marginTop: 4, color: C.ink }}><b style={{ color: C.gold, fontWeight: 600 }}>{tr("Défi de la semaine :")}</b> {tr(defi.label)} — {defiOk ? tr("réussi pour l'instant ✓") : tr("pas encore atteint.")}</span>}</span>
           </div>
         );
       })()}
@@ -4170,14 +4192,14 @@ function RecordLine({ record }) {
 }
 
 function ProfilCard({ game, onReplay }) {
-  const p = profilJoueur(game.levels || {}, game.chain?.levels || {});
+  const p = profilJoueur(game.levels || {}, game.chain?.levels || {}, game.decisions || [], game.eraId);
   const prudent = p.tot < 2;
   const d = p.top.doc;
-  const sens = (m) => tr("{a} de « {b} »", { a: m.d > 0 ? tr("la hausse") : tr("la baisse"), b: shortLabel(m.l) });
+  const sens = (m) => m.txt ? tr("votre réponse « {a} »", { a: tr(m.txt) }) : tr("{a} de « {b} »", { a: m.d > 0 ? tr("la hausse") : tr("la baisse"), b: shortLabel(m.l) });
   return (
     <div data-profil="1" style={{ background: C.card, border: `1px solid ${al(C.gold, "66")}`, borderRadius: 14, padding: 16, marginBottom: 16 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 7, color: C.gold, fontSize: 16, fontWeight: 600, fontFamily: "Fraunces,serif", marginBottom: 4 }}><Icon n="user-star" size={18} /> {tr("Votre profil de gouvernant")}</div>
-      <div style={{ color: C.dim, fontSize: 12, marginBottom: 10 }}>{tr("Déduit des leviers que vous avez bougés pendant le mandat.")}</div>
+      <div style={{ color: C.dim, fontSize: 12, marginBottom: 10 }}>{tr("Déduit de vos budgets et de vos réponses aux événements.")}</div>
       {prudent ? (
         <div style={{ color: C.ink, fontSize: 14, lineHeight: 1.55 }}><b>{tr("Gestionnaire prudent·e")}</b> : {tr("vous avez très peu touché au budget. C'est une politique de continuité : peu de risques, mais peu de marge pour changer la trajectoire du pays.")}</div>
       ) : (<>
@@ -4579,7 +4601,7 @@ export default function App() {
         {Object.entries(LANGS).map(([id, name]) => <option key={id} value={id}>{id.toUpperCase()} · {name}</option>)}
       </select>}
       <button onClick={() => setTheme(theme === "light" ? "dark" : "light")} title={theme === "light" ? tr("Passer en mode sombre") : tr("Passer en mode clair")}
-        style={{ position: "fixed", top: 12, right: 12, zIndex: 40, width: 38, height: 38, borderRadius: 10, cursor: "pointer", background: C.card, border: `1px solid ${C.line}`, color: C.gold, display: "flex", alignItems: "center", justifyContent: "center" }}>
+        style={{ position: "absolute", top: 12, right: 12, zIndex: 40, width: 38, height: 38, borderRadius: 10, cursor: "pointer", background: C.card, border: `1px solid ${C.line}`, color: C.gold, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1 }}>{theme === "light" ? "☾" : "☀"}</span>
       </button>
       <div key={lang} style={{ maxWidth: ["home", "mission", "era"].includes(screen) ? 1040 : 760, margin: "0 auto", padding: ["home", "mission", "era"].includes(screen) ? "40px 24px 48px" : "18px 16px 40px" }}>
@@ -4619,7 +4641,7 @@ export default function App() {
         {screen === "about" && <AboutView onBack={() => setScreen("home")} />}
         {screen === "teachers" && <TeachersView onBack={() => setScreen("home")} />}
         {screen === "trophies" && <TrophiesView unlocked={unlockedTrophies} onBack={() => setScreen("home")} />}
-        {screen === "mission" && game && <Mission team={game.team} doctrine={doctrineOf(game)} chain={game.chain || null} onGo={() => setScreen("budget")} />}
+        {screen === "mission" && game && <Mission team={game.team} doctrine={doctrineOf(game)} chain={game.chain || null} defi={!game.chain && defiDuCode(game.code)} onGo={() => setScreen("budget")} />}
         {screen === "budget" && game && <BudgetScreen year={game.year} indPrev={game.ind} baseLevels={game.levels} levels={workLevels} setLevels={setWorkLevels} doctrine={doctrineOf(game)} taux={game.taux ?? TAUX0} marche={game.tauxMarche ?? MARCHE0} onValidate={validateBudget} />}
         {screen === "events" && game && evts[evtIdx] && <EventScreen key={evts[evtIdx].id} event={evts[evtIdx]} index={evtIdx} total={evts.length} onChoose={chooseEvent} />}
         {screen === "summary" && game && <YearSummary year={game.year} indBefore={indBefore} ind={game.ind} flags={flags} chute={!!game.chute} onNext={nextYear} onTable={() => setScreen("table")} onSquares={(v, f) => { setSquaresView(v || "postes"); setSquaresFocus(f || null); setScreen("squares"); }} history={game.history} ctx={{ code: game.code, team: game.team, level: game.level, eraId: game.eraId, levels: game.levels, prevLevels: game._prevLevels || {}, decisions: (game.decisions || []).filter((d) => d.year === game.year), taux: game.taux, tauxPrev: game._tauxPrev, marche: game.tauxMarche, marchePrev: game._marchePrev, chargeMd: game._chargeMd, chargePct: game._chargePct, chargePctPrev: game._chargePctPrev }} />}

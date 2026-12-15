@@ -851,5 +851,14 @@
   "Au-dessus de votre record ({a}) !": "Sopra il vostro record ({a})!",
   "Votre record : {a}.": "Il vostro record: {a}.",
   "Vous seriez 1er·e du classement {a} sur cet appareil.": "Sareste primi nella classifica {a} su questo dispositivo.",
-  "Vous seriez {a}ᵉ du classement {b} sur cet appareil, à {c} points de {d}.": "Sareste {a}° nella classifica {b} su questo dispositivo, a {c} punti da {d}."
+  "Vous seriez {a}ᵉ du classement {b} sur cet appareil, à {c} points de {d}.": "Sareste {a}° nella classifica {b} su questo dispositivo, a {c} punti da {d}.",
+  "Le jour du vote, votre popularité ({a}/100) a suffi : les électeurs jugent d'abord sur leur confiance en vous, pas seulement sur les objectifs chiffrés.": "Il giorno del voto la sua popolarità ({a}/100) è bastata: gli elettori giudicano prima di tutto sulla fiducia in lei, non solo sugli obiettivi numerici.",
+  "Mais le jour du vote, votre popularité n'était que de {a}/100 : en dessous de 38, on n'est pas réélu·e, même avec un bon bilan.": "Ma il giorno del voto la sua popolarità era solo {a}/100: sotto 38 non si viene rieletti, anche con un buon bilancio.",
+  "votre réponse « {a} »": "la sua risposta «{a}»",
+  "Déduit de vos budgets et de vos réponses aux événements.": "Dedotto dai suoi bilanci e dalle sue risposte agli eventi.",
+  "Défi de la semaine :": "Sfida della settimana:",
+  "réussi pour l'instant ✓": "riuscita per ora ✓",
+  "pas encore atteint.": "non ancora raggiunta.",
+  "Une entreprise nationale peut devenir leader mondial de son secteur si l'État investit.": "Un'azienda nazionale può diventare leader mondiale del suo settore se lo Stato investe.",
+  "Aides & minima sociaux (allocations, aides au logement…)": "Aiuti e minimi sociali (sussidi, aiuti per l'alloggio…)"
 }
