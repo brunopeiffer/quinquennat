@@ -1536,8 +1536,15 @@ function seededRandom(seedStr) {
 }
 // Tirage des événements de l'année. Avec un code de classe (seed), l'ordre est le MÊME
 // pour toutes les équipes de la classe : équité pour la notation. Sans seed : aléatoire.
-// Événements historiques dont le texte cite un chiffre réel (chômage, déficit…) qui peut différer de la partie du joueur
-const HIST_FIGURES = ["h76_barre", "h95_tva", "h98_35h", "h12_impots", "h14_pacte"];
+// Événements historiques dont le texte cite un chiffre réel : ils n'arrivent que si la partie du joueur le vérifie aussi,
+// sinon un autre événement les remplace (le texte ne contredit jamais les chiffres affichés).
+const HIST_COND = {
+  h76_barre: (i) => i.inflation > 9,      // « L'inflation dépasse 9 % »
+  h95_tva: (i) => i.solde < -5,           // « Le déficit dépasse 5 % du PIB »
+  h98_35h: (i) => i.chomage > 10,         // « Le chômage dépasse 10 % »
+  h12_impots: (i) => i.solde <= -4.5,     // « Le déficit atteint 5 % du PIB »
+  h14_pacte: (i) => i.chomage > 10,       // « Le chômage dépasse 10 % »
+};
 const GENERIC_HIST = ["secheresse", "canicule", "hopital", "greve", "delocalisation", "lobby_agro", "lobby_finance", "lobby_energie", "ethique_emploi", "ethique_scandale", "fraude_fisc", "basezero"];
 // Mélange l'ORDRE des propositions d'un événement. Sans cela, la position d'une proposition était un indice
 // (les propositions modérées étaient presque toujours en 2e position : « toujours choisir la 2e » gagnait 100 % des parties).
@@ -1550,7 +1557,7 @@ function shuffleChoices(e, seed) {
   for (let i = idx.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [idx[i], idx[j]] = [idx[j], idx[i]]; }
   return { ...e, choices: idx.map((i) => ({ ...e.choices[i], oi: i })) };
 }
-function drawEvents(year, usedIds, flags, seed = null, n = 3) {
+function drawEvents(year, usedIds, flags, seed = null, n = 3, ind = null) {
   const forced = [];
   if (flags?.includes("scandale")) forced.push("ethique_scandale");
   // Colère sociale : 1 événement imposé sous tension, 2 en cas d'émeutes. Ils peuvent se répéter d'une année à l'autre.
@@ -1564,7 +1571,7 @@ function drawEvents(year, usedIds, flags, seed = null, n = 3) {
   for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
   const picks = [];
   // Événements historiques datés de l'époque (identiques pour tous)
-  for (const h of (HIST_EVENTS[CURRENT_ERA.id] || [])) if (h.an === year && !usedIds.includes(h.id) && picks.length < n) picks.push({ ...h, hist: true, ...(CHAIN_MODE && CHAIN_DESC[h.id] ? { desc: CHAIN_DESC[h.id] } : {}) });
+  for (const h of (HIST_EVENTS[CURRENT_ERA.id] || [])) if (h.an === year && !usedIds.includes(h.id) && (!ind || !HIST_COND[h.id] || HIST_COND[h.id](ind)) && picks.length < n) picks.push({ ...h, hist: true, ...(CHAIN_MODE && CHAIN_DESC[h.id] ? { desc: CHAIN_DESC[h.id] } : {}) });
   // Scénarios imaginés du mandat prolongé (identiques pour tous), étiquetés « prosp » : ce ne sont pas des faits historiques
   if (CURRENT_ERA.futur) { const cr = crisisFor(seed); if (cr.an === year && !usedIds.includes(cr.c.id) && picks.length < n) picks.push({ ...cr.c, an: cr.an, prosp: true, crise: true }); }
   for (const f of (FUTURE_EVENTS[CURRENT_ERA.futur] || [])) if (f.an === year && !usedIds.includes(f.id) && picks.length < n) picks.push({ ...f, prosp: true });
@@ -3304,7 +3311,7 @@ function EventScreen({ event, index, total, onChoose }) {
         {!event.hist && CURRENT_ERA.id !== "today" && <div style={{ display: "inline-flex", alignItems: "center", gap: 5, marginLeft: 8, background: C.line, color: C.dim, fontSize: 11, padding: "3px 10px", borderRadius: 20, marginBottom: 10 }}>{tr("Situation imaginée (non historique)")}</div>}
         <h3 style={{ margin: "0 0 6px", color: C.ink, fontSize: 19, fontFamily: "Fraunces,serif", fontWeight: 600 }}>{event.title}</h3>
         {event.again && <div data-again="1" style={{ color: C.gold, fontSize: 12.5, fontWeight: 600, margin: "0 0 4px" }}>{tr("Cette situation revient : elle n'est pas réglée.")}</div>}
-        <p style={{ margin: "0 0 14px", color: C.sub, fontSize: 13.5, lineHeight: 1.6 }}>{event.hist && HIST_FIGURES.includes(event.id) && <b style={{ color: C.gold }}>{tr("Dans la réalité :")} </b>}{event.desc}</p>
+        <p style={{ margin: "0 0 14px", color: C.sub, fontSize: 13.5, lineHeight: 1.6 }}>{event.desc}</p>
         {event.contexte && <HistContext text={event.contexte} label={event.prosp ? (event.crise ? tr("Pourquoi cette crise ?") : tr("Pourquoi ce scénario ?")) : undefined} />}
         {/* Consigne claire */}
 {done ? (
@@ -4329,7 +4336,7 @@ export default function App() {
     const chargePct = taux * game.ind.dette / 100;
     const indTotal = { ...res.ind, solde: clamp(soldePrimaire - chargePct, -18, 8) };
     setIndBefore(game.ind);                         // état avant l'année (pour le conseiller)
-    const drawn = drawEvents(game.year, game.usedIds, game.pendingFlags, game.code + ":" + (game.eraId || "today") + (game.chain ? ":m" + game.chain.n : ""));
+    const drawn = drawEvents(game.year, game.usedIds, game.pendingFlags, game.code + ":" + (game.eraId || "today") + (game.chain ? ":m" + game.chain.n : ""), 3, game.ind);
     setEvts(drawn); setEvtIdx(0);
     setGame({ ...game, ind: indTotal, levels: { ...workLevels }, _prevLevels: { ...(game.levels || {}) }, _tauxPrev: game.taux ?? TAUX0, _marchePrev: game.tauxMarche ?? MARCHE0, tauxMarche, taux, _soldePrim: +soldePrimaire.toFixed(1), _chargeMd: Math.round(chargePct * PIB * ECH / 100), _chargePct: +chargePct.toFixed(2), _chargePctPrev: game._chargePct ?? +(TAUX0 * DETTE0 / 100).toFixed(2) });
     setScreen("events");
