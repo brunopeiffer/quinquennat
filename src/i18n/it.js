@@ -2129,5 +2129,6 @@ export default {
  "Votre record sur cette époque : {a}. Encore 1 point pour le battre.": "Il suo record per quest'epoca: {a}. Manca 1 punto per batterlo.",
  "Les dépenses pèsent nettement plus lourd que les recettes : déficit au-delà de 3 %.": "Le spese pesano nettamente più delle entrate: deficit oltre il 3%.",
  "Les recettes couvrent presque toutes les dépenses : déficit sous 3 %.": "Le entrate coprono quasi tutte le spese: deficit sotto il 3%.",
- "Déficit autour de 3 % : pile à la limite européenne.": "Deficit intorno al 3%: proprio al limite europeo."
+ "Déficit autour de 3 % : pile à la limite européenne.": "Deficit intorno al 3%: proprio al limite europeo.",
+ "Nouvelle année : {a}": "Nuovo anno: {a}"
 };

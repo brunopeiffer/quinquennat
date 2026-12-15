@@ -6,6 +6,10 @@ const Vignette = React.lazy(() => import("./Vignette.jsx"));
 import { iconPaths } from "./pixelIcons.js";
 const DetteEnvol = React.lazy(() => import("./DetteEnvol.jsx"));
 const BalancePixel = React.lazy(() => import("./BalancePixel.jsx"));
+const Reaction = React.lazy(() => import("./ScenesPlus.jsx").then((m) => ({ default: m.Reaction })));
+const PassageAnnee = React.lazy(() => import("./ScenesPlus.jsx").then((m) => ({ default: m.PassageAnnee })));
+const EntreeFonction = React.lazy(() => import("./ScenesPlus.jsx").then((m) => ({ default: m.EntreeFonction })));
+const Portrait = React.lazy(() => import("./ScenesPlus.jsx").then((m) => ({ default: m.Portrait })));
 
 /* ============================================================
    QUINQUENNAT — À VOUS DE GOUVERNER
@@ -2529,6 +2533,7 @@ function Mission({ team, doctrine, onGo, chain = null, defi = null }) {
   return (
     <div>
       <ScreenTitle icon="target-arrow" title={tr("Votre mission")} sub={team + (chain ? tr(" · {a}ᵉ mandat", { a: chain.n }) : "")} />
+      <React.Suspense fallback={<div style={{ aspectRatio: "160 / 56", marginBottom: 14 }} />}><EntreeFonction style={{ marginBottom: 14 }} /></React.Suspense>
       <div style={{ background: C.card2, border: `1px solid ${C.line}`, borderRadius: 16, padding: 22, marginBottom: 18 }}>
         <p style={{ color: C.ink, fontSize: 16, lineHeight: 1.65, margin: 0 }}>
           {chain ? <>{tr("Vous êtes")} <b>{tr("réélu·e")}</b> {tr(": votre")} <b>{chain.n}{tr("ᵉ mandat")}</b> {tr("commence en")} {CURRENT_ERA.debut} {tr("et dure")} <b>{YEARS} {tr("ans")}</b>.</> : <>{tr("Vous venez d'être élu·e : vous allez diriger la France pendant")} <b>{YEARS} {tr("ans")}</b>{CURRENT_ERA.id !== "today" && <>{tr(", à partir de")} {CURRENT_ERA.debut}{tr(", à la place de")} {CURRENT_ERA.president}</>}.</>} {tr("Chaque année, vous voterez un")} <b>{tr("budget")}</b> {tr("(ce que l'État gagne et dépense), puis vous affronterez")} <b>{tr("3 événements")}</b> {tr("imprévus. À la fin, les Français voteront.")}
@@ -3374,6 +3379,7 @@ function EventScreen({ event, index, total, onChoose }) {
           <div data-reaction="1" style={{ clear: "both" }}>
             <div style={{ color: C.dim, fontSize: 12, textTransform: "uppercase", letterSpacing: ".06em" }}>{tr("Votre décision")}</div>
             <div style={{ color: C.ink, fontSize: 16, fontWeight: 600, margin: "2px 0 10px" }}>{done.label}</div>
+            <React.Suspense fallback={null}><Reaction fx={aChoc ? sansChoc(done.fx, choc) : done.fx} style={{ margin: "0 0 10px" }} /></React.Suspense>
             <div style={{ display: "grid", gap: 6 }}>
               {(() => { const rs = reactions(aChoc ? sansChoc(done.fx, choc) : done.fx); return rs.length ? rs.map((x, i) => (
                 <div key={i} className="qslide" style={{ animationDelay: `${0.15 + i * 0.45}s`, display: "flex", gap: 8, alignItems: "flex-start", background: al(x.good ? C.mint : C.coral, "1A"), border: `1px solid ${al(x.good ? C.mint : C.coral, "55")}`, borderRadius: 10, padding: "9px 12px", color: C.ink, fontSize: 14, lineHeight: 1.45 }}>
@@ -4207,9 +4213,12 @@ function ProfilCard({ game, onReplay }) {
     <div data-profil="1" style={{ background: C.card, border: `1px solid ${al(C.gold, "66")}`, borderRadius: 14, padding: 16, marginBottom: 16 }}>
       <div style={{ display: "flex", alignItems: "center", gap: 7, color: C.gold, fontSize: 16, fontWeight: 600, fontFamily: "Fraunces,serif", marginBottom: 4 }}><Icon n="user-star" size={18} /> {tr("Votre profil de gouvernant")}</div>
       <div style={{ color: C.dim, fontSize: 12, marginBottom: 10 }}>{tr("Déduit de vos budgets et de vos réponses aux événements.")}</div>
-      {prudent ? (
+      {prudent ? (<>
+        <div style={{ float: "right", margin: "0 0 8px 12px" }}><React.Suspense fallback={<div style={{ width: 80, height: 96 }} />}><Portrait profil="prudent" /></React.Suspense></div>
         <div style={{ color: C.ink, fontSize: 14, lineHeight: 1.55 }}><b>{tr("Gestionnaire prudent·e")}</b> : {tr("vous avez très peu touché au budget. C'est une politique de continuité : peu de risques, mais peu de marge pour changer la trajectoire du pays.")}</div>
+      </>
       ) : (<>
+        <div style={{ float: "right", margin: "0 0 8px 12px" }}><React.Suspense fallback={<div style={{ width: 80, height: 96 }} />}><Portrait profil={d.id} /></React.Suspense></div>
         <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
           <Icon n={d.icon.replace("ti-", "")} size={20} color={d.color} />
           <span style={{ color: C.ink, fontSize: 17, fontWeight: 600 }}>{p.mixte ? tr("{a}, avec une touche de {b}", { a: d.label, b: p.sc[1].doc.label.toLowerCase() }) : d.label}</span>
@@ -4416,7 +4425,8 @@ export default function App() {
   const [boardCode, setBoardCode] = useState("STMG");
   const [boardLevel, setBoardLevel] = useState("complet");
 
-  const [record, setRecord] = useState(null);   // { prev, now } : record personnel sur l'époque, pour l'écran de fin
+  const [record, setRecord] = useState(null);
+  const [passage, setPassage] = useState(null);   // transition pixel entre deux années   // { prev, now } : record personnel sur l'époque, pour l'écran de fin
   const doctrineOf = () => null;   // plus de doctrine choisie : le profil se déduit des décisions, en fin de mandat
 
   useEffect(() => { (async () => { const s = await storage.get(saveKey("STMG", "__any__")); if (s) setHasSave(true); })(); }, []);
@@ -4509,6 +4519,7 @@ export default function App() {
     if (game.chute) { reveal(); return; }
     if (game.year >= YEARS) { setScreen("election"); return; }
     const g2 = { ...game, year: game.year + 1 };
+    setPassage({ from: CURRENT_ERA.debut + game.year - 1, to: CURRENT_ERA.debut + game.year });
     setGame(g2); setWorkLevels({ ...(g2.levels || {}) }); persist(g2); setScreen("budget");
   }
 
@@ -4649,6 +4660,7 @@ export default function App() {
         {screen === "teachers" && <TeachersView onBack={() => setScreen("home")} />}
         {screen === "trophies" && <TrophiesView unlocked={unlockedTrophies} onBack={() => setScreen("home")} />}
         {screen === "mission" && game && <Mission team={game.team} doctrine={doctrineOf(game)} chain={game.chain || null} defi={!game.chain && defiDuCode(game.code)} onGo={() => setScreen("budget")} />}
+        {passage && <React.Suspense fallback={null}><PassageAnnee from={passage.from} to={passage.to} label={tr("Nouvelle année : {a}", { a: passage.to })} onDone={() => setPassage(null)} /></React.Suspense>}
         {screen === "budget" && game && <BudgetScreen year={game.year} indPrev={game.ind} baseLevels={game.levels} levels={workLevels} setLevels={setWorkLevels} doctrine={doctrineOf(game)} taux={game.taux ?? TAUX0} marche={game.tauxMarche ?? MARCHE0} onValidate={validateBudget} />}
         {screen === "events" && game && evts[evtIdx] && <EventScreen key={evts[evtIdx].id} event={evts[evtIdx]} index={evtIdx} total={evts.length} onChoose={chooseEvent} />}
         {screen === "summary" && game && <YearSummary year={game.year} indBefore={indBefore} ind={game.ind} flags={flags} chute={!!game.chute} onNext={nextYear} onTable={() => setScreen("table")} onSquares={(v, f) => { setSquaresView(v || "postes"); setSquaresFocus(f || null); setScreen("squares"); }} history={game.history} ctx={{ code: game.code, team: game.team, level: game.level, eraId: game.eraId, levels: game.levels, prevLevels: game._prevLevels || {}, decisions: (game.decisions || []).filter((d) => d.year === game.year), taux: game.taux, tauxPrev: game._tauxPrev, marche: game.tauxMarche, marchePrev: game._marchePrev, chargeMd: game._chargeMd, chargePct: game._chargePct, chargePctPrev: game._chargePctPrev }} />}

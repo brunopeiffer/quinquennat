@@ -867,5 +867,6 @@
   "Votre record sur cette époque : {a}. Encore 1 point pour le battre.": "Your record for this era: {a}. 1 more point to beat it.",
   "Les dépenses pèsent nettement plus lourd que les recettes : déficit au-delà de 3 %.": "Spending clearly outweighs revenue: deficit above 3%.",
   "Les recettes couvrent presque toutes les dépenses : déficit sous 3 %.": "Revenue covers almost all spending: deficit below 3%.",
-  "Déficit autour de 3 % : pile à la limite européenne.": "Deficit around 3%: right at the European limit."
+  "Déficit autour de 3 % : pile à la limite européenne.": "Deficit around 3%: right at the European limit.",
+  "Nouvelle année : {a}": "New year: {a}"
 }
