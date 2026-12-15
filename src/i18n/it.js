@@ -2053,5 +2053,7 @@ export default {
  "Rigueur : le déficit baisse, mais le chômage monte ({a} %).": "Rigore: il deficit cala, ma la disoccupazione sale ({a}%).",
  "Rigueur : le déficit baisse et l'emploi tient ({a} % de chômage).": "Rigore: il deficit cala e l'occupazione tiene ({a}% di disoccupazione).",
  "Concrètement :": "In concreto:",
- "Votre popularité est très basse : évitez les mesures impopulaires (hausses d'impôts pour tous, coupes visibles) et privilégiez celles que l'opinion soutient.": "La tua popolarità è molto bassa: evita le misure impopolari (aumenti di tasse per tutti, tagli visibili) e privilegia quelle che l'opinione sostiene."
+ "Votre popularité est très basse : évitez les mesures impopulaires (hausses d'impôts pour tous, coupes visibles) et privilégiez celles que l'opinion soutient.": "La tua popolarità è molto bassa: evita le misure impopolari (aumenti di tasse per tutti, tagli visibili) e privilegia quelle che l'opinione sostiene.",
+ "Cette situation revient : elle n'est pas réglée.": "Questa situazione ritorna: non è stata risolta.",
+ "Dans la réalité :": "Nella realtà:"
 };

@@ -2044,5 +2044,7 @@ export default {
  "Rigueur : le déficit baisse, mais le chômage monte ({a} %).": "Austerity: the deficit falls, but unemployment rises ({a}%).",
  "Rigueur : le déficit baisse et l'emploi tient ({a} % de chômage).": "Austerity: the deficit falls and jobs hold up ({a}% unemployment).",
  "Concrètement :": "In practice:",
- "Votre popularité est très basse : évitez les mesures impopulaires (hausses d'impôts pour tous, coupes visibles) et privilégiez celles que l'opinion soutient.": "Your popularity is very low: avoid unpopular measures (tax rises for everyone, visible cuts) and favour those the public supports."
+ "Votre popularité est très basse : évitez les mesures impopulaires (hausses d'impôts pour tous, coupes visibles) et privilégiez celles que l'opinion soutient.": "Your popularity is very low: avoid unpopular measures (tax rises for everyone, visible cuts) and favour those the public supports.",
+ "Cette situation revient : elle n'est pas réglée.": "This situation is back: it hasn't been resolved.",
+ "Dans la réalité :": "In real life:"
 };

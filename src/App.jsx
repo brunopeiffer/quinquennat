@@ -1536,6 +1536,8 @@ function seededRandom(seedStr) {
 }
 // Tirage des événements de l'année. Avec un code de classe (seed), l'ordre est le MÊME
 // pour toutes les équipes de la classe : équité pour la notation. Sans seed : aléatoire.
+// Événements historiques dont le texte cite un chiffre réel (chômage, déficit…) qui peut différer de la partie du joueur
+const HIST_FIGURES = ["h76_barre", "h95_tva", "h98_35h", "h12_impots", "h14_pacte"];
 const GENERIC_HIST = ["secheresse", "canicule", "hopital", "greve", "delocalisation", "lobby_agro", "lobby_finance", "lobby_energie", "ethique_emploi", "ethique_scandale", "fraude_fisc", "basezero"];
 // Mélange l'ORDRE des propositions d'un événement. Sans cela, la position d'une proposition était un indice
 // (les propositions modérées étaient presque toujours en 2e position : « toujours choisir la 2e » gagnait 100 % des parties).
@@ -1566,7 +1568,7 @@ function drawEvents(year, usedIds, flags, seed = null, n = 3) {
   // Scénarios imaginés du mandat prolongé (identiques pour tous), étiquetés « prosp » : ce ne sont pas des faits historiques
   if (CURRENT_ERA.futur) { const cr = crisisFor(seed); if (cr.an === year && !usedIds.includes(cr.c.id) && picks.length < n) picks.push({ ...cr.c, an: cr.an, prosp: true, crise: true }); }
   for (const f of (FUTURE_EVENTS[CURRENT_ERA.futur] || [])) if (f.an === year && !usedIds.includes(f.id) && picks.length < n) picks.push({ ...f, prosp: true });
-  for (const id of forced) { const e = EVENTS.find((x) => x.id === id); if (e && (unrest.includes(id) || !usedIds.includes(id)) && !picks.some((p) => p.id === id) && picks.length < n) picks.push(e); }
+  for (const id of forced) { const e = EVENTS.find((x) => x.id === id); if (e && (unrest.includes(id) || !usedIds.includes(id)) && !picks.some((p) => p.id === id) && picks.length < n) picks.push(usedIds.includes(id) ? { ...e, again: true } : e); }
   for (const e of order) {
     if (picks.length >= n) break;
     // Époques historiques : aucun grand événement inventé (pandémie, guerre…), seulement des situations plausibles à toute époque
@@ -1576,10 +1578,11 @@ function drawEvents(year, usedIds, flags, seed = null, n = 3) {
   // Les septennats peuvent épuiser leurs 6 événements historiques + génériques avant l'année 7 :
   // réutiliser un événement « plausible à toute époque » déjà vu plutôt que de n'en proposer aucun.
   if (picks.length < n && CURRENT_ERA.id !== "today") {
-    for (const id of GENERIC_HIST) {
+    const oldest = [...GENERIC_HIST].sort((a, b) => usedIds.lastIndexOf(a) - usedIds.lastIndexOf(b));
+    for (const id of oldest) {
       if (picks.length >= n) break;
       const e = EVENTS.find((x) => x.id === id);
-      if (e && !picks.some((p) => p.id === id)) picks.push(e);
+      if (e && !picks.some((p) => p.id === id)) picks.push(usedIds.includes(id) ? { ...e, again: true } : e);
     }
   }
   return picks.slice(0, n).map((e) => shuffleChoices(e, seed));
@@ -3300,7 +3303,8 @@ function EventScreen({ event, index, total, onChoose }) {
         {event.prosp && <div data-badge-prosp="1" style={{ display: "inline-flex", alignItems: "center", gap: 5, marginLeft: 8, background: event.crise ? al(C.coral, "26") : al(C.mint, "26"), color: event.crise ? C.coral : C.mint, fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20, marginBottom: 10 }}><Icon n={event.crise ? "alert-triangle" : "sparkles"} size={13} /> {event.crise ? tr("Crise mondiale imaginée") : tr("Scénario imaginé")}</div>}
         {!event.hist && CURRENT_ERA.id !== "today" && <div style={{ display: "inline-flex", alignItems: "center", gap: 5, marginLeft: 8, background: C.line, color: C.dim, fontSize: 11, padding: "3px 10px", borderRadius: 20, marginBottom: 10 }}>{tr("Situation imaginée (non historique)")}</div>}
         <h3 style={{ margin: "0 0 6px", color: C.ink, fontSize: 19, fontFamily: "Fraunces,serif", fontWeight: 600 }}>{event.title}</h3>
-        <p style={{ margin: "0 0 14px", color: C.sub, fontSize: 13.5, lineHeight: 1.6 }}>{event.desc}</p>
+        {event.again && <div data-again="1" style={{ color: C.gold, fontSize: 12.5, fontWeight: 600, margin: "0 0 4px" }}>{tr("Cette situation revient : elle n'est pas réglée.")}</div>}
+        <p style={{ margin: "0 0 14px", color: C.sub, fontSize: 13.5, lineHeight: 1.6 }}>{event.hist && HIST_FIGURES.includes(event.id) && <b style={{ color: C.gold }}>{tr("Dans la réalité :")} </b>}{event.desc}</p>
         {event.contexte && <HistContext text={event.contexte} label={event.prosp ? (event.crise ? tr("Pourquoi cette crise ?") : tr("Pourquoi ce scénario ?")) : undefined} />}
         {/* Consigne claire */}
 {done ? (
@@ -3314,10 +3318,10 @@ function EventScreen({ event, index, total, onChoose }) {
                 </div>
               )) : <div style={{ color: C.sub, fontSize: 14 }}>{tr("Peu de remous : les effets de cette décision sont modestes.")}</div>; })()}
             </div>
-            <div className="qslide" style={{ animationDelay: "0.9s", marginTop: 10 }}>
+            {Object.values(done.fx || {}).some(Boolean) && <div className="qslide" style={{ animationDelay: "0.9s", marginTop: 10 }}>
               <div style={{ color: C.dim, fontSize: 12, marginBottom: 4 }}>{tr("Les effets exacts de votre choix :")}</div>
               <ChoiceFx fx={done.fx} />
-            </div>
+            </div>}
             {done.note && <div className="qslide" style={{ animationDelay: "1.2s", marginTop: 10, fontSize: 13, color: C.sub, lineHeight: 1.55, background: C.inset, border: `1px solid ${C.line}`, borderRadius: 8, padding: "8px 10px" }}><PixSprite name="bulb" color="#1a1426" pal={{ y: "#f6c45a", w: "#fff6d0", g: "#8d89a6" }} style={{ verticalAlign: -3 }} /> <b style={{ color: C.gold, fontWeight: 600 }}>{tr("Le saviez-vous ?")}</b> {done.note}</div>}
             <div style={{ display: "flex", justifyContent: "flex-end", marginTop: 14 }}>
               <button autoFocus onClick={() => onChoose(done)} style={{ background: C.goldFill, color: C.onAccent, border: "none", borderRadius: 10, padding: "12px 20px", fontSize: 15, fontWeight: 700, cursor: "pointer", display: "flex", alignItems: "center", gap: 7, minHeight: 46, touchAction: "manipulation" }}>
@@ -3750,8 +3754,8 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
       {/* Alertes (dont la fin du mandat) et danger de chute : en tête, jamais repliées */}
       {(() => {
         const danger = chute ? [] : [
-          ind.popularite <= 15 && tr("Danger : votre popularité est à {a}. À 5, vous serez contraint·e à la démission.", { a: fmt(ind.popularite, 0) }),
-          levelShowsInd("cohesion") && ind.cohesion <= 15 && tr("Danger : la cohésion est à {a}. À 5, le pays devient ingouvernable et votre mandat s'arrête.", { a: fmt(ind.cohesion, 0) }),
+          ind.popularite <= 20 && tr("Danger : votre popularité est à {a}. À 5, vous serez contraint·e à la démission.", { a: fmt(ind.popularite, 0) }),
+          levelShowsInd("cohesion") && ind.cohesion <= 25 && tr("Danger : la cohésion est à {a}. À 5, le pays devient ingouvernable et votre mandat s'arrête.", { a: fmt(ind.cohesion, 0) }),
         ].filter(Boolean);
         const msgs = [...bilan.alerte, ...danger];
         return msgs.length > 0 && (
@@ -4273,7 +4277,7 @@ export default function App() {
 
   function start(code, team, doctrineId, eraId = "today", chain = null) {
     applyEra(eraId, chain ? chain.override : null);
-    const g = { code, team, doctrineId, eraId, level: GAME_LEVEL, year: 1, ind: { ...START }, levels: chain && chain.levels ? { ...chain.levels } : {}, taux: TAUX0, tauxMarche: MARCHE0, history: [], usedIds: chain && chain.usedIds ? [...chain.usedIds] : [], pendingFlags: [], ...(chain ? { chain: { n: chain.n, from: chain.from, key: chain.key, override: chain.override, gaps: chain.gaps, futur: !!chain.futur, fromDebut: chain.fromDebut } } : {}) };
+    const g = { code, team, doctrineId, eraId, level: GAME_LEVEL, year: 1, ind: { ...START }, levels: chain && chain.levels ? { ...chain.levels } : {}, taux: TAUX0, tauxMarche: MARCHE0, history: [], usedIds: chain && chain.usedIds ? [...chain.usedIds] : conseilEvts.map((e) => e.id) /* pas deux fois la même situation entre l'année conseil et l'année 1 */, pendingFlags: [], ...(chain ? { chain: { n: chain.n, from: chain.from, key: chain.key, override: chain.override, gaps: chain.gaps, futur: !!chain.futur, fromDebut: chain.fromDebut } } : {}) };
     setGame(g); setWorkLevels({ ...(g.levels || {}) }); setScreen("mission"); persist(g);   // mandat prolongé : on repart des leviers repris (TVA à 25 %, etc.), pas de zéro
   }
   // --- Année conseil (guidée, ne compte pas) ---
