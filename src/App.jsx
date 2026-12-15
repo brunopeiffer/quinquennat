@@ -1112,23 +1112,34 @@ const levRate = (lev, level) => { const r0 = ERA_RATES[lev.id] ?? lev.rate0; ret
 /* ---- Doctrines de départ (inspirées de vrais modèles) ---- */
 // Leviers de l'année conseil : 5 recettes + 5 dépenses (mise en bouche)
 const ESSENTIAL = ["tva", "ir", "csg", "is", "patrimoine", "retraites", "sante", "education", "aides", "invest"];
+/* Profil de fin de mandat : chaque cran d'un levier rapproche (poids > 0) ou éloigne (poids < 0) d'une grande politique.
+   Rigueur = tout ce qui réduit le déficit ; Solidarité = dépenses sociales et impôts redistributifs ;
+   Offre = baisse des prélèvements sur les entreprises, investissement, État allégé ; Souveraineté = défense et sécurité. */
+const PROFIL_POIDS = {
+  rigueur: { tva: 1, ir: 1, csg: 1, is: 1, cotpat: 1, cotsal: 1, patrimoine: 1, successions: 1, ecolo: 1, retraites: -1, sante: -1, education: -1, aides: -1, invest: -1, defense: -1, securite: -1, fonction: -1, agences: -1, subventions: -1, collectivites: -1 },
+  solidarite: { retraites: 1, sante: 1.5, education: 1.5, aides: 1.5, invest: 0.5, collectivites: 0.5, fonction: 0.5, ir: 1, patrimoine: 1.5, successions: 1, ecolo: 1 },
+  competitivite: { is: -1.5, cotpat: -1.5, cotsal: -0.5, ir: -0.5, patrimoine: -1, invest: 1, fonction: -1, agences: -1, subventions: -0.5 },
+  souverainete: { defense: 2, securite: 1.5 },
+};
+function profilJoueur(levels, base = {}) {
+  const moves = LEVERS.map((l) => ({ l, d: (levels[l.id] || 0) - (base[l.id] || 0) })).filter((m) => m.d);
+  const sc = DOCTRINES.map((doc) => {
+    const parts = moves.map((m) => ({ ...m, v: (PROFIL_POIDS[doc.id][m.l.id] || 0) * m.d })).filter((p) => p.v > 0).sort((a, b) => b.v - a.v);
+    return { doc, v: Math.max(0, moves.reduce((t, m) => t + (PROFIL_POIDS[doc.id][m.l.id] || 0) * m.d, 0)), parts };
+  }).sort((a, b) => b.v - a.v);
+  const tot = sc.reduce((t, x) => t + x.v, 0);
+  return { sc, tot, top: sc[0], mixte: sc[1].v > 0 && sc[1].v >= sc[0].v * 0.8 };
+}
+
 const DOCTRINES = [
-  { id: "rigueur", ex: ["Valéry Giscard d'Estaing (plan Barre, 1976)","François Mitterrand (« tournant de la rigueur », 1983)"], exNow: ["Javier Milei (Argentine, depuis 2023)"], label: "Rigueur budgétaire", ref: "politique de rigueur", icon: "scissors", color: "var(--c-crise)",
-    desc: "Réduire les dépenses pour faire baisser le déficit et la dette. Les prêteurs sont rassurés, mais les services publics et la cohésion en souffrent.",
-    effet: "La dette pèse moins sur la croissance, mais la cohésion est plus difficile à tenir.",
-    mod: { dragRelief: 0.4 } },
-  { id: "solidarite", ex: ["Franklin D. Roosevelt (États-Unis, New Deal et sécurité sociale, 1935)","Michelle Bachelet (Chili, 2006-2018)"], exNow: ["Lula (Brésil, réélu en 2026)","Claudia Sheinbaum (Mexique, depuis 2024)"], label: "Solidarité & écologie", ref: "État-providence", icon: "seeding", color: "var(--c-opport)",
-    desc: "Plus de services publics, de protection sociale et de transition écologique, financés par l'impôt. La cohésion est forte, mais la dette peut monter.",
-    effet: "Les dépenses sociales et d'éducation renforcent davantage la cohésion.",
-    mod: { socialBonus: 1.4 } },
-  { id: "competitivite", ex: ["Ronald Reagan (États-Unis, 1981-1989)"], exNow: ["Emmanuel Macron (France, depuis 2017)"], label: "Compétitivité libérale", ref: "politique de l'offre", icon: "rocket", color: "var(--c-social)",
-    desc: "Baisser les impôts et les charges des entreprises pour qu'elles investissent et embauchent. La croissance accélère, mais l'État perd des recettes au départ.",
-    effet: "L'investissement et les baisses de charges dopent plus fortement la croissance.",
-    mod: { growthBonus: 1.35 } },
-  { id: "souverainete", ex: ["Charles de Gaulle (dissuasion nucléaire, sortie du commandement intégré de l'OTAN, 1966)","Herbert Hoover (États-Unis, droits de douane, 1930)"], exNow: ["Donald Trump (États-Unis, droits de douane, 2025)"], label: "Souveraineté nationale", ref: "protectionnisme", icon: "flag", color: "var(--c-intl)",
-    desc: "Protéger l'industrie française, renforcer la défense et contrôler les frontières. C'est populaire, mais cela crée des tensions avec les partenaires commerciaux.",
-    effet: "Les dépenses de défense rapportent davantage en popularité et en activité.",
-    mod: { defenseBonus: 1.4 } },
+  { id: "rigueur", ex: ["Valéry Giscard d'Estaing (plan Barre, 1976)","François Mitterrand (« tournant de la rigueur », 1983)"], label: "Rigueur budgétaire", ref: "politique de rigueur", icon: "scissors", color: "var(--c-crise)",
+    desc: "Réduire les dépenses pour faire baisser le déficit et la dette. Les prêteurs sont rassurés, mais les services publics et la cohésion en souffrent.", },
+  { id: "solidarite", ex: ["Franklin D. Roosevelt (États-Unis, New Deal et sécurité sociale, 1935)","Michelle Bachelet (Chili, 2006-2018)"], label: "Solidarité & écologie", ref: "État-providence", icon: "seeding", color: "var(--c-opport)",
+    desc: "Plus de services publics, de protection sociale et de transition écologique, financés par l'impôt. La cohésion est forte, mais la dette peut monter.", },
+  { id: "competitivite", ex: ["Ronald Reagan (États-Unis, 1981-1989)"], label: "Compétitivité libérale", ref: "politique de l'offre", icon: "rocket", color: "var(--c-social)",
+    desc: "Baisser les impôts et les charges des entreprises pour qu'elles investissent et embauchent. La croissance accélère, mais l'État perd des recettes au départ.", },
+  { id: "souverainete", ex: ["Charles de Gaulle (dissuasion nucléaire, sortie du commandement intégré de l'OTAN, 1966)","Herbert Hoover (États-Unis, droits de douane, 1930)"], label: "Souveraineté nationale", ref: "protectionnisme", icon: "flag", color: "var(--c-intl)",
+    desc: "Protéger l'industrie française, renforcer la défense et contrôler les frontières. C'est populaire, mais cela crée des tensions avec les partenaires commerciaux.", },
 ];
 
 /* ============================================================
@@ -1381,6 +1392,21 @@ const storage = {
 };
 const lbKey = (code, level = "complet") => `quinq:lb:${code.toUpperCase()}${level && level !== "complet" ? ":" + level : ""}`;
 const saveKey = (code, team) => `quinq:save:${code.toUpperCase()}:${team}`;
+const lsGet = (k) => { try { return JSON.parse(localStorage.getItem(k)); } catch { return null; } };
+const RECORDS_KEY = "quinq:records", DEFIS_KEY = "quinq:defis";   // records : { époque: meilleur score } ; défis : codes réussis
+
+/* Défi de la semaine : même époque, mêmes imprévus (le code sert de graine) et même consigne pour tous, pendant 7 jours */
+const DEFIS = [
+  { label: "Finir avec un déficit sous 3 % sans baisser les retraites", ok: (g) => g.ind.solde > -3 && (g.levels.retraites || 0) >= 0 },
+  { label: "Être réélu·e sans augmenter aucun impôt", ok: (g, end) => ["triomphe", "reelu"].includes(end.key) && LEVERS.every((l) => l.cat !== "rec" || (g.levels[l.id] || 0) <= 0) },
+  { label: "Faire baisser le chômage d'au moins 1 point", ok: (g) => g.ind.chomage <= START.chomage - 1 },
+  { label: "Terminer avec une dette plus basse qu'au départ", ok: (g) => g.ind.dette < START.dette },
+  { label: "Garder la cohésion à 50 ou plus pendant tout le mandat", ok: (g) => [...(g.history || []).map((h) => h.ind), g.ind].every((i) => i.cohesion >= 50) },
+  { label: "Réduire les inégalités sans dépasser 4 % de déficit", ok: (g) => (g.ind.inegalites ?? 45) < (START.inegalites ?? 45) && g.ind.solde > -4 },
+];
+const defiDeSemaine = (wk) => { const era = ERAS[wk % ERAS.length]; return { ...DEFIS[wk % DEFIS.length], era, code: `DEFI${wk}-${era.debut}` }; };
+const defiSemaine = (now = new Date()) => defiDeSemaine(Math.floor((now.getTime() / 864e5 + 3) / 7));   // semaines depuis 1970, changent le lundi
+const defiDuCode = (code) => { const m = /^DEFI(\d+)-\d{4}$/.exec(code || ""); return m ? defiDeSemaine(+m[1]) : null; };
 
 /* ============================================================
    MOTEUR
@@ -1424,8 +1450,7 @@ function balanceFromLevels(levels, doctrine) {
 
 // Début d'année : réinitialise croissance & solde PRIMAIRE (hors charge de la dette)
 function startYear(indPrev, year, doctrine) {
-  const mod = doctrine?.mod || {};
-  const dragCoef = 0.012 * (mod.dragRelief ? mod.dragRelief : 1);
+  const dragCoef = 0.012;
   const drag = -dragCoef * Math.max(0, indPrev.dette - 90);
   CUR_Y = year;
   const e = CURRENT_ERA;
@@ -1437,7 +1462,6 @@ function startYear(indPrev, year, doctrine) {
 
 // Applique le budget de l'année : solde = base + niveaux ; impulsion = CHANGEMENT de l'année
 function applyBudgetYear(indPrev, levels, prevLevels, year, doctrine) {
-  const mod = doctrine?.mod || {};
   let ind = startYear(indPrev, year, doctrine);
   const balanceMd = balanceFromLevels(levels, doctrine);
   ind.solde = clamp(ind.solde + balanceMd / SOLDE_DIV, -15, 8);
@@ -1449,14 +1473,9 @@ function applyBudgetYear(indPrev, levels, prevLevels, year, doctrine) {
     changes.push({ lev, d });
     const eurDelta = d * lev.eurStep;
     const impSign = lev.cat === "dep" ? 1 : -1;                    // dépenser stimule, prélever freine
-    let gBonus = 1;
-    if (mod.growthBonus && (lev.id === "invest" || (lev.id === "is" && d < 0) || (lev.id === "cotpat" && d < 0))) gBonus = mod.growthBonus;
-    impulse += impSign * eurDelta * lev.mult * gBonus;
+    impulse += impSign * eurDelta * lev.mult;
     // effets doux (sur le changement), amplifiés pour que les décisions se ressentent
-    let fx = { ...lev.fx };
-    if (mod.socialBonus && ["retraites", "sante", "education", "aides"].includes(lev.id)) fx = scale(fx, mod.socialBonus);
-    if (mod.defenseBonus && lev.id === "defense") fx = scale(fx, mod.defenseBonus);
-    ind = applyFx(ind, scale(fx, d * IMPACT));
+    ind = applyFx(ind, scale(lev.fx, d * IMPACT));
     if (lev.cho) ind.chomage = clamp(ind.chomage + lev.cho * d * IMPACT, 3, 20);
     if (INEG[lev.id]) ind.inegalites = clamp((ind.inegalites ?? 45) + INEG[lev.id] * d * IMPACT, 0, 100);
     if (lev.cro) ind.croissance = clamp(ind.croissance + lev.cro * d * IMPACT, GROWTH_MIN, GROWTH_MAX);
@@ -2160,6 +2179,17 @@ function Home({ onPickEra, onResume, onLeaderboard, onTrophies, onAbout, onTeach
         <div style={{ fontSize: 11.5, color: C.dim, marginTop: 6, lineHeight: 1.5 }}>{cc && !ccEra ? tr("Code non reconnu : il doit finir par l'année du mandat (ex. -2012).") : tr("Tous ceux qui ont le même code jouent la même époque, avec les mêmes imprévus. Pour créer un code : NOM-ANNÉE, l'année étant celle du début du mandat (1974, 1981, 1988, 1995, 2002, 2007, 2012, 2017, 2022 ou 2027).")}</div>
         {LANG === "fr" && <button onClick={onTeachers} data-teacher-cta="1" style={{ ...linkBtn, color: C.gold, textDecoration: "none", fontWeight: 600, fontSize: 13.5, marginTop: 10, display: "inline-flex", alignItems: "center", gap: 6 }}><Icon n="school" size={16} />Vous enseignez ? Préparez votre séance en 5 minutes →</button>}
       </div>
+      {(() => { const d = defiSemaine(), done = (lsGet(DEFIS_KEY) || []).includes(d.code); return (
+        <div data-defi="1" style={{ marginTop: 14, background: al(C.gold, "14"), border: `1px solid ${al(C.gold, "77")}`, borderRadius: 14, padding: 14, display: "flex", gap: 12, alignItems: "center", flexWrap: "wrap" }}>
+          <Icon n="trophy" size={28} color={C.gold} />
+          <div style={{ flex: "1 1 220px" }}>
+            <div style={{ color: C.gold, fontSize: 12, fontWeight: 700, letterSpacing: ".06em", textTransform: "uppercase" }}>{tr("Défi de la semaine")}{done ? " · " + tr("réussi ✓") : ""}</div>
+            <div style={{ color: C.ink, fontSize: 15.5, fontWeight: 600, margin: "2px 0" }}>{tr(d.label)}</div>
+            <div style={{ color: C.sub, fontSize: 12.5 }}>{tr("Époque imposée : {a}. Mêmes imprévus pour tous les joueurs, toute la semaine.", { a: eraLabel(d.era) })}</div>
+          </div>
+          <Btn kind="primary" onClick={() => onPickEra(d.era.id, d.code)}>{done ? tr("Rejouer le défi") : tr("Relever le défi")}</Btn>
+        </div>
+      ); })()}
       <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 8, margin: "26px 0 12px" }}>
         <span style={{ color: C.ink, fontSize: 20, fontWeight: 600, fontFamily: "Fraunces,serif" }}>{tr("Ou choisissez librement votre époque")}</span>
         <span style={{ color: C.dim, fontSize: 12.5 }}>{tr("Prenez la place d'un président, avec la situation et les crises réelles de son mandat.")}</span>
@@ -2286,14 +2316,13 @@ function TeachersView({ onBack }) {
 function EraSetup({ eraId, lockedCode, onStart, onSkipConseil, onBack }) {
   const [code, setCode] = useState(lockedCode || "CLASSE");
   const [team, setTeam] = useState("");
-  const [doc, setDoc] = useState(null);
   const [lvl, setLvl] = useState("decouverte");
   const codeOk = (code.trim() || "CLASSE");
   const imposed = parseClassCode(codeOk);   // le code de classe impose l'époque
   const e = eraById(imposed || eraId), info = ERA_INFO[e.id] || {};
   const eraFinal = e.id;
-  const canStart = team.trim() && doc;
-  const curStep = !team.trim() ? 1 : !doc ? 2 : 3; // étape à faire maintenant : son numéro vibre
+  const canStart = !!team.trim(), doc = null;
+  const curStep = !team.trim() ? 1 : 0; // étape à faire maintenant : son numéro vibre
   const step = (n, label, done) => (
     <div style={{ display: "flex", alignItems: "center", gap: 8, margin: "24px 0 10px" }}>
       <span className={!done && n === curStep ? "qvibe" : ""} style={{ width: 28, height: 28, borderRadius: "50%", display: "flex", alignItems: "center", justifyContent: "center", fontSize: 14, fontWeight: 800, background: done ? C.goldFill : !done && n === curStep ? al(C.gold, "33") : "transparent", color: done ? C.onAccent : C.gold, border: `2px solid ${C.gold}` }}>{done ? "✓" : n}</span>
@@ -2345,22 +2374,6 @@ function EraSetup({ eraId, lockedCode, onStart, onSkipConseil, onBack }) {
         ))}
       </div>
 
-      {step(3, tr("Choisissez votre doctrine"), !!doc)}
-      <div style={{ fontSize: 12.5, color: C.dim, marginBottom: 8 }}>{tr("Une simple orientation : vous restez libre de tous vos choix ensuite.")}</div>
-      <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 10 }}>
-        {DOCTRINES.map((d) => (
-          <div key={d.id} role="radio" aria-checked={doc === d.id} tabIndex={0} onClick={() => setDoc(d.id)} onKeyDown={(ev) => { if (ev.key === "Enter" || ev.key === " ") { ev.preventDefault(); setDoc(d.id); } }} style={{ position: "relative", cursor: "pointer", background: doc === d.id ? al(d.color, "1F") : C.card, border: `2px solid ${doc === d.id ? d.color : C.line}`, borderRadius: 12, padding: 12, touchAction: "manipulation" }}>
-            <span aria-hidden="true" style={{ position: "absolute", top: 10, right: 10, width: 26, height: 26, borderRadius: "50%", border: `2px solid ${doc === d.id ? d.color : C.line}`, background: doc === d.id ? d.color : "transparent", color: "var(--on-accent)", fontSize: 16, fontWeight: 800, lineHeight: 1, display: "flex", alignItems: "center", justifyContent: "center" }}>{doc === d.id ? "✓" : ""}</span>
-            <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 4, paddingRight: 32 }}>
-              <Icon n={d.icon.replace("ti-", "")} size={20} color={d.color} />
-              <span style={{ color: C.ink, fontWeight: 500, fontSize: 14 }}>{d.label}</span>
-            </div>
-            <div style={{ color: d.color, fontSize: 11, marginBottom: 4 }}>{tr(d.ref)}</div>
-            <div style={{ color: C.sub, fontSize: 12, lineHeight: 1.5 }}>{d.desc}</div>
-            {(() => { const ex = e.id === "today" ? d.exNow : d.ex; return <div data-doc-ex="1" style={{ color: C.dim, fontSize: 11, lineHeight: 1.45, marginTop: 6, fontStyle: "italic" }}>{tr(ex.length > 1 ? "Exemples :" : "Exemple :")} {ex.map((x) => tr(x)).join(" · ")}</div>; })()}
-          </div>
-        ))}
-      </div>
       {imposed && imposed !== eraId && <div style={{ margin: "18px 0 0", fontSize: 12.5, color: C.gold, display: "flex", gap: 6 }}><Icon n="info-circle" size={14} />{tr("Ce code impose l'époque «")} {e.president} {e.debut} {tr("» : c'est celle que vous allez jouer.")}</div>}
       {lockedCode
         ? <div data-class-note="1" style={{ fontSize: 12.5, color: C.dim, margin: "22px 0 18px", display: "flex", alignItems: "center", gap: 6 }}><Icon n="users-group" size={15} color={C.gold} />{tr("Groupe")} <b style={{ color: C.sub }}>{lockedCode}</b> {tr(": tout le groupe joue cette époque avec les mêmes imprévus.")}</div>
@@ -2374,7 +2387,7 @@ function EraSetup({ eraId, lockedCode, onStart, onSkipConseil, onBack }) {
       </div>
       {!canStart && (
         <div style={{ marginTop: 10, fontSize: 12, color: C.gold, display: "flex", alignItems: "center", gap: 6 }}>
-          <Icon n="info-circle" size={14} />{tr("Avant de commencer, complétez :")} {[!team.trim() && tr("le nom d'équipe"), !doc && tr("la doctrine")].filter(Boolean).join(tr(" et "))}.
+          <Icon n="info-circle" size={14} />{tr("Avant de commencer, complétez :")} {tr("le nom d'équipe")}.
         </div>
       )}
     </div>
@@ -2493,7 +2506,7 @@ function Mission({ team, doctrine, onGo, chain = null }) {
   const [infoChiffres, setInfoChiffres] = useState(false);
   return (
     <div>
-      <ScreenTitle icon="target-arrow" title={tr("Votre mission")} sub={tr("{a} · doctrine {b}{c}", { a: team, b: doctrine?.label, c: chain ? tr(" · {a}ᵉ mandat", { a: chain.n }) : "" })} />
+      <ScreenTitle icon="target-arrow" title={tr("Votre mission")} sub={team + (chain ? tr(" · {a}ᵉ mandat", { a: chain.n }) : "")} />
       <div style={{ background: C.card2, border: `1px solid ${C.line}`, borderRadius: 16, padding: 22, marginBottom: 18 }}>
         <p style={{ color: C.ink, fontSize: 16, lineHeight: 1.65, margin: 0 }}>
           {chain ? <>{tr("Vous êtes")} <b>{tr("réélu·e")}</b> {tr(": votre")} <b>{chain.n}{tr("ᵉ mandat")}</b> {tr("commence en")} {CURRENT_ERA.debut} {tr("et dure")} <b>{YEARS} {tr("ans")}</b>.</> : <>{tr("Vous venez d'être élu·e : vous allez diriger la France pendant")} <b>{YEARS} {tr("ans")}</b>{CURRENT_ERA.id !== "today" && <>{tr(", à partir de")} {CURRENT_ERA.debut}{tr(", à la place de")} {CURRENT_ERA.president}</>}.</>} {tr("Chaque année, vous voterez un")} <b>{tr("budget")}</b> {tr("(ce que l'État gagne et dépense), puis vous affronterez")} <b>{tr("3 événements")}</b> {tr("imprévus. À la fin, les Français voteront.")}
@@ -3803,6 +3816,20 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
           <span><b style={{ fontWeight: 600 }}>{tr(miss.length > 1 ? "Lettre de mission : {a} objectifs ne sont pas tenus pour l'instant." : "Lettre de mission : 1 objectif n'est pas tenu pour l'instant.", { a: miss.length })}</b> {miss.map((o) => tr("{a} (vous : {b} %)", { a: o.label, b: fmt(o.key === "solde" ? -(ind[o.key] ?? 0) : ind[o.key] ?? 0, o.key === "dette" ? 0 : 1) })).join(" · ")}</span>
         </div>
       ); })()}
+      {ctx.code && !chute && (() => {
+        const now = Math.round(scoreBreakdown(ind).total);
+        const rec = (lsGet(RECORDS_KEY) || {})[ctx.eraId || "today"];
+        const devant = (lsGet(lbKey(ctx.code, ctx.level)) || []).filter((x) => x.team !== ctx.team && x.score > now).sort((a, b) => a.score - b.score);
+        const autres = (lsGet(lbKey(ctx.code, ctx.level)) || []).filter((x) => x.team !== ctx.team).length;
+        return (
+          <div data-course="1" style={{ display: "flex", gap: 8, alignItems: "flex-start", background: C.card, border: `1px solid ${C.line}`, borderRadius: 10, padding: "9px 12px", color: C.sub, fontSize: 13, lineHeight: 1.5, marginBottom: 10 }}>
+            <Icon n="trophy" size={17} color={C.gold} style={{ flexShrink: 0, marginTop: 1 }} />
+            <span>{tr("Si le mandat s'arrêtait là : {a} points.", { a: now })}
+              {rec != null && " " + (now > rec ? tr("Au-dessus de votre record ({a}) !", { a: fmt(rec, 0) }) : tr("Votre record : {a}.", { a: fmt(rec, 0) }))}
+              {autres > 0 && " " + (devant.length === 0 ? tr("Vous seriez 1er·e du classement {a} sur cet appareil.", { a: codeLabel(ctx.code) }) : tr("Vous seriez {a}ᵉ du classement {b} sur cet appareil, à {c} points de {d}.", { a: devant.length + 1, b: codeLabel(ctx.code), c: Math.round(devant[0].score - now) + 1, d: devant[0].team }))}</span>
+          </div>
+        );
+      })()}
       <BilanCards ind={ind} indBefore={indBefore} blocks={blocks} />
 
       {tip && year < YEARS && (
@@ -4014,7 +4041,7 @@ function Election({ game, onReveal }) {
 }
 
 /* ---------- Débriefing ---------- */
-function Debrief({ game, sc, end, leaderboard, newTrophies = [], onReplay, onHome, chainNext = null, onContinue }) {
+function Debrief({ game, sc, end, record, leaderboard, newTrophies = [], onReplay, onHome, chainNext = null, onContinue }) {
   const podium = [...(leaderboard || [])].sort((a, b) => b.score - a.score);
   const wonNew = TROPHIES.filter((t) => newTrophies.includes(t.id));
   const [lecon, setLecon] = useState(false);
@@ -4076,6 +4103,14 @@ function Debrief({ game, sc, end, leaderboard, newTrophies = [], onReplay, onHom
           </div>
         </div>
       )}
+      <RecordLine record={record} />
+      {(() => { const d = defiDuCode(game.code); if (!d || game.chain) return null; const ok = d.ok(game, end); return (
+        <div data-defi-res="1" style={{ display: "flex", gap: 10, alignItems: "center", background: al(ok ? C.mint : C.coral, "1A"), border: `1px solid ${al(ok ? C.mint : C.coral, "66")}`, borderRadius: 12, padding: "10px 14px", marginBottom: 16, color: C.ink, fontSize: 14 }}>
+          <Icon n={ok ? "trophy" : "target"} size={20} color={ok ? C.mint : C.coral} />
+          <span><b>{ok ? tr("Défi de la semaine réussi !") : tr("Défi de la semaine manqué.")}</b> {tr(d.label)}.{ok ? "" : " " + tr("Retentez votre chance : les imprévus seront les mêmes.")}</span>
+        </div>
+      ); })()}
+      <ProfilCard game={game} onReplay={onReplay} />
       <HistoryComparison game={game} />
       <button data-lecon-toggle="1" onClick={() => setLecon(!lecon)} aria-expanded={lecon}
         style={{ width: "100%", minHeight: 48, display: "flex", alignItems: "center", gap: 8, background: C.card, border: `1px solid ${al(C.gold, "66")}`, borderRadius: 12, padding: "10px 14px", color: C.ink, fontSize: 15, fontWeight: 500, cursor: "pointer", textAlign: "left", marginBottom: lecon ? 0 : 16, touchAction: "manipulation" }}>
@@ -4121,6 +4156,57 @@ function Debrief({ game, sc, end, leaderboard, newTrophies = [], onReplay, onHom
   );
 }
 /* ---------- « Auriez-vous fait mieux ? » : comparaison avec le vrai mandat ---------- */
+function RecordLine({ record }) {
+  if (!record) return null;
+  const nouveau = record.prev == null || record.now > record.prev;
+  return (
+    <div data-record="1" style={{ display: "flex", gap: 8, alignItems: "center", justifyContent: "center", fontSize: 14, color: nouveau ? C.mint : C.sub, fontWeight: nouveau ? 700 : 500, marginBottom: 14 }}>
+      <Icon n="trophy" size={17} color={nouveau ? C.mint : C.gold} />
+      <span>{record.prev == null ? tr("Premier mandat sur cette époque : votre record est fixé à {a}.", { a: fmt(record.now, 0) })
+        : nouveau ? tr("Nouveau record personnel : {a} (ancien : {b}) !", { a: fmt(record.now, 0), b: fmt(record.prev, 0) })
+        : tr("Votre record sur cette époque : {a}. Encore {b} points pour le battre.", { a: fmt(record.prev, 0), b: fmt(record.prev - record.now + 1, 0) })}</span>
+    </div>
+  );
+}
+
+function ProfilCard({ game, onReplay }) {
+  const p = profilJoueur(game.levels || {}, game.chain?.levels || {});
+  const prudent = p.tot < 2;
+  const d = p.top.doc;
+  const sens = (m) => tr("{a} de « {b} »", { a: m.d > 0 ? tr("la hausse") : tr("la baisse"), b: shortLabel(m.l) });
+  return (
+    <div data-profil="1" style={{ background: C.card, border: `1px solid ${al(C.gold, "66")}`, borderRadius: 14, padding: 16, marginBottom: 16 }}>
+      <div style={{ display: "flex", alignItems: "center", gap: 7, color: C.gold, fontSize: 16, fontWeight: 600, fontFamily: "Fraunces,serif", marginBottom: 4 }}><Icon n="user-star" size={18} /> {tr("Votre profil de gouvernant")}</div>
+      <div style={{ color: C.dim, fontSize: 12, marginBottom: 10 }}>{tr("Déduit des leviers que vous avez bougés pendant le mandat.")}</div>
+      {prudent ? (
+        <div style={{ color: C.ink, fontSize: 14, lineHeight: 1.55 }}><b>{tr("Gestionnaire prudent·e")}</b> : {tr("vous avez très peu touché au budget. C'est une politique de continuité : peu de risques, mais peu de marge pour changer la trajectoire du pays.")}</div>
+      ) : (<>
+        <div style={{ display: "flex", alignItems: "center", gap: 8, marginBottom: 2 }}>
+          <Icon n={d.icon.replace("ti-", "")} size={20} color={d.color} />
+          <span style={{ color: C.ink, fontSize: 17, fontWeight: 600 }}>{p.mixte ? tr("{a}, avec une touche de {b}", { a: d.label, b: p.sc[1].doc.label.toLowerCase() }) : d.label}</span>
+        </div>
+        <div style={{ color: d.color, fontSize: 12, marginBottom: 6 }}>{tr(d.ref)}</div>
+        <div style={{ color: C.sub, fontSize: 13, lineHeight: 1.55, marginBottom: 10 }}>{d.desc}</div>
+        <div style={{ display: "grid", gap: 5, marginBottom: 10 }}>
+          {p.sc.map((x) => { const pc = Math.round((x.v / p.tot) * 100); return (
+            <div key={x.doc.id} style={{ display: "flex", alignItems: "center", gap: 8, fontSize: 12 }}>
+              <span style={{ flex: "0 0 150px", color: C.sub }}>{x.doc.label}</span>
+              <span style={{ flex: 1, height: 8, background: C.inset, borderRadius: 4, overflow: "hidden" }}><span style={{ display: "block", height: "100%", width: `${pc}%`, background: x.doc.color }} /></span>
+              <span style={{ width: 48, whiteSpace: "nowrap", textAlign: "right", fontFamily: "monospace", color: C.ink }}>{pc} %</span>
+            </div>
+          ); })}
+        </div>
+        {p.top.parts.length > 0 && <div style={{ fontSize: 13, color: C.sub, lineHeight: 1.55, marginBottom: 8 }}><b style={{ color: C.ink }}>{tr("Ce qui le montre :")}</b> {p.top.parts.slice(0, 3).map(sens).join(", ")}.</div>}
+        <div style={{ fontSize: 13, color: C.sub, lineHeight: 1.55 }}><b style={{ color: C.ink }}>{tr("Vous vous rapprochez de :")}</b> {d.ex.map((x) => tr(x)).join(" · ")}</div>
+      </>)}
+      {onReplay && <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap", marginTop: 12, paddingTop: 12, borderTop: `1px solid ${C.line}` }}>
+        <span style={{ flex: "1 1 220px", fontSize: 13, color: C.ink }}>{tr("Et avec une autre politique ? Rejouez la même époque et comparez vos résultats.")}</span>
+        <Btn onClick={onReplay}><Icon n="refresh" size={15} style={{ verticalAlign: -2, marginRight: 6 }} />{tr("Rejouer autrement")}</Btn>
+      </div>}
+    </div>
+  );
+}
+
 function HistoryComparison({ game }) {
   const e = eraById(game.eraId), info = ERA_INFO[e.id];
   if (!info || !info.fin) return null;
@@ -4301,7 +4387,8 @@ export default function App() {
   const [boardCode, setBoardCode] = useState("STMG");
   const [boardLevel, setBoardLevel] = useState("complet");
 
-  const doctrineOf = (g) => DOCTRINES.find((d) => d.id === g.doctrineId);
+  const [record, setRecord] = useState(null);   // { prev, now } : record personnel sur l'époque, pour l'écran de fin
+  const doctrineOf = () => null;   // plus de doctrine choisie : le profil se déduit des décisions, en fin de mandat
 
   useEffect(() => { (async () => { const s = await storage.get(saveKey("STMG", "__any__")); if (s) setHasSave(true); })(); }, []);
 
@@ -4405,7 +4492,13 @@ export default function App() {
     const eraTag = game.eraId && game.eraId !== "today" ? ` · ${eraById(game.eraId).debut}` : "";
     const entry = { team: game.team, score: score.total, eco: score.eco, social: score.social, politique: score.politique, ending: e.title + eraTag, date: Date.now() };
     const existing = (await storage.get(lbKey(game.code, game.level), true)) || [];
-    const updated = game.chain ? existing : [...existing.filter((x) => x.team !== game.team), entry];   // un mandat enchaîné n'est pas classé
+    const before = existing.find((x) => x.team === game.team);
+    const updated = game.chain ? existing : before && before.score > entry.score ? existing : [...existing.filter((x) => x.team !== game.team), entry];   // on garde le meilleur score de l'équipe ; un mandat enchaîné n'est pas classé
+    const recs = (await storage.get(RECORDS_KEY)) || {}, recKey = game.eraId || "today";
+    setRecord(game.chain ? null : { prev: recs[recKey] ?? null, now: score.total });
+    if (!game.chain && score.total > (recs[recKey] ?? -1)) await storage.set(RECORDS_KEY, { ...recs, [recKey]: score.total });
+    const defi = defiDuCode(game.code);
+    if (defi && !game.chain && defi.ok(game, e)) { const ds = (await storage.get(DEFIS_KEY)) || []; if (!ds.includes(game.code)) await storage.set(DEFIS_KEY, [...ds, game.code]); }
     if (!game.chain) await storage.set(lbKey(game.code, game.level), updated, true);
     await storage.set("quinq:lastcode", game.code);
     // Trophées : calculer les gagnés, repérer les NOUVEAUX, fusionner et persister
@@ -4481,7 +4574,7 @@ export default function App() {
         .qvibe3 { display: inline-block; animation: qvibe 2.2s ease-in-out 3, qring 2.2s ease-out 3; border-radius: 8px; }
         ::-webkit-scrollbar { height: 8px; width: 8px; } ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 4px; }`}</style>
       {/* La langue se choisit avant la partie : en jeu, le sélecteur recouvrirait l'en-tête sur téléphone */}
-      {["home", "mission", "era"].includes(screen) && <select value={lang} onChange={(e) => changeLang(e.target.value)} aria-label={tr("Langue / Language")}
+      {["home", "era", "about", "teachers", "leaderboard", "trophies"].includes(screen) && <select value={lang} onChange={(e) => changeLang(e.target.value)} aria-label={tr("Langue / Language")}
         style={{ position: "fixed", top: 12, right: 58, zIndex: 40, height: 38, borderRadius: 10, cursor: "pointer", background: C.card, border: `1px solid ${C.line}`, color: C.gold, fontSize: 13, fontWeight: 600, padding: "0 6px" }}>
         {Object.entries(LANGS).map(([id, name]) => <option key={id} value={id}>{id.toUpperCase()} · {name}</option>)}
       </select>}
@@ -4499,7 +4592,7 @@ export default function App() {
             <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 8 }}>
               <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
                 <div style={{ width: 30, height: 30, borderRadius: 8, background: C.goldFill, display: "flex", alignItems: "center", justifyContent: "center" }}><Icon n="building-bank" size={17} color="var(--on-accent)" /></div>
-                <div><div style={{ color: C.ink, fontSize: 14, fontWeight: 500, lineHeight: 1 }}>{game.team}</div><div style={{ color: C.dim, fontSize: 11 }}>{game.chain ? tr("Votre {a}ᵉ mandat · {b}-{c}", { a: game.chain.n, b: CURRENT_ERA.debut, c: CURRENT_ERA.debut + CURRENT_ERA.duree }) : eraLabel(eraById(game.eraId))} · {doctrineOf(game)?.label} · {codeLabel(game.code)}</div></div>
+                <div><div style={{ color: C.ink, fontSize: 14, fontWeight: 500, lineHeight: 1 }}>{game.team}</div><div style={{ color: C.dim, fontSize: 11 }}>{game.chain ? tr("Votre {a}ᵉ mandat · {b}-{c}", { a: game.chain.n, b: CURRENT_ERA.debut, c: CURRENT_ERA.debut + CURRENT_ERA.duree }) : eraLabel(eraById(game.eraId))} · {codeLabel(game.code)}</div></div>
               </div>
               <div style={{ textAlign: "right" }} className="qmandat">
                 <div style={{ color: C.dim, fontSize: 10, textTransform: "uppercase" }}>{tr("Mandat")}</div>
@@ -4529,11 +4622,11 @@ export default function App() {
         {screen === "mission" && game && <Mission team={game.team} doctrine={doctrineOf(game)} chain={game.chain || null} onGo={() => setScreen("budget")} />}
         {screen === "budget" && game && <BudgetScreen year={game.year} indPrev={game.ind} baseLevels={game.levels} levels={workLevels} setLevels={setWorkLevels} doctrine={doctrineOf(game)} taux={game.taux ?? TAUX0} marche={game.tauxMarche ?? MARCHE0} onValidate={validateBudget} />}
         {screen === "events" && game && evts[evtIdx] && <EventScreen key={evts[evtIdx].id} event={evts[evtIdx]} index={evtIdx} total={evts.length} onChoose={chooseEvent} />}
-        {screen === "summary" && game && <YearSummary year={game.year} indBefore={indBefore} ind={game.ind} flags={flags} chute={!!game.chute} onNext={nextYear} onTable={() => setScreen("table")} onSquares={(v, f) => { setSquaresView(v || "postes"); setSquaresFocus(f || null); setScreen("squares"); }} history={game.history} ctx={{ levels: game.levels, prevLevels: game._prevLevels || {}, decisions: (game.decisions || []).filter((d) => d.year === game.year), taux: game.taux, tauxPrev: game._tauxPrev, marche: game.tauxMarche, marchePrev: game._marchePrev, chargeMd: game._chargeMd, chargePct: game._chargePct, chargePctPrev: game._chargePctPrev }} />}
+        {screen === "summary" && game && <YearSummary year={game.year} indBefore={indBefore} ind={game.ind} flags={flags} chute={!!game.chute} onNext={nextYear} onTable={() => setScreen("table")} onSquares={(v, f) => { setSquaresView(v || "postes"); setSquaresFocus(f || null); setScreen("squares"); }} history={game.history} ctx={{ code: game.code, team: game.team, level: game.level, eraId: game.eraId, levels: game.levels, prevLevels: game._prevLevels || {}, decisions: (game.decisions || []).filter((d) => d.year === game.year), taux: game.taux, tauxPrev: game._tauxPrev, marche: game.tauxMarche, marchePrev: game._marchePrev, chargeMd: game._chargeMd, chargePct: game._chargePct, chargePctPrev: game._chargePctPrev }} />}
         {screen === "table" && game && <ResultsTable history={game.history} onClose={() => setScreen("summary")} />}
         {screen === "squares" && game && <BudgetSquares history={game.history} levels={game.levels} year={game.year} view={squaresView} focus0={squaresFocus} onClose={() => setScreen("summary")} />}
         {screen === "election" && game && <Election game={game} onReveal={reveal} />}
-        {screen === "debrief" && game && sc && end && <Debrief game={game} sc={sc} end={end} leaderboard={board} newTrophies={newTrophies} chainNext={["triomphe", "reelu"].includes(end.key) && !game.chain ? (CHAIN_NEXT[game.eraId] || null) : null} onContinue={continueCampaign} onReplay={() => start(game.code, game.team, game.doctrineId, game.eraId)} onHome={() => { setGame(null); setScreen("home"); }} />}
+        {screen === "debrief" && game && sc && end && <Debrief game={game} sc={sc} end={end} record={record} leaderboard={board} newTrophies={newTrophies} chainNext={["triomphe", "reelu"].includes(end.key) && !game.chain ? (CHAIN_NEXT[game.eraId] || null) : null} onContinue={continueCampaign} onReplay={() => start(game.code, game.team, game.doctrineId, game.eraId)} onHome={() => { setGame(null); setScreen("home"); }} />}
         {screen === "leaderboard" && <LeaderboardView code={boardCode} level={boardLevel} onLevel={(lv) => openLeaderboard(boardCode, lv)} entries={board} onBack={() => setScreen("home")} />}
       </div>
     </div>
