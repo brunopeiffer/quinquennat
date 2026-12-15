@@ -2112,5 +2112,12 @@ export default {
  "réussi pour l'instant ✓": "conseguido por ahora ✓",
  "pas encore atteint.": "todavía no conseguido.",
  "Une entreprise nationale peut devenir leader mondial de son secteur si l'État investit.": "Una empresa nacional puede convertirse en líder mundial de su sector si el Estado invierte.",
- "Aides & minima sociaux (allocations, aides au logement…)": "Ayudas y mínimos sociales (subsidios, ayudas a la vivienda…)"
+ "Aides & minima sociaux (allocations, aides au logement…)": "Ayudas y mínimos sociales (subsidios, ayudas a la vivienda…)",
+ "Votre mission, pas à pas": "Vuestra misión, paso a paso",
+ "Les leviers sont juste en dessous.": "Las palancas están justo debajo.",
+ "Jouer": "Jugar",
+ "Votre record sur cette époque : {a}. Encore 1 point pour le battre.": "Su récord en esta época: {a}. Falta 1 punto para batirlo.",
+ "Les dépenses pèsent nettement plus lourd que les recettes : déficit au-delà de 3 %.": "Los gastos pesan claramente más que los ingresos: déficit superior al 3 %.",
+ "Les recettes couvrent presque toutes les dépenses : déficit sous 3 %.": "Los ingresos cubren casi todos los gastos: déficit inferior al 3 %.",
+ "Déficit autour de 3 % : pile à la limite européenne.": "Déficit en torno al 3 %: justo en el límite europeo."
 };

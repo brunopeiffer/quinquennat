@@ -1387,7 +1387,7 @@ const EVENTS = [
   { id: "tech", type: "opportunite", title: "Champion industriel à soutenir",
     desc: "Une entreprise nationale peut devenir leader mondial de son secteur si l'État investit.",
     choices: [
-      { label: "Investir dans le champion national", fx: { solde: -0.6, croissance: 0.4, chomage: -0.2, environnement: 3 }, note: "La politique industrielle parie sur l'avenir : risquée mais potentiellement gagnante." },
+      { label: "Investir dans le champion national", fx: { solde: -0.6, croissance: 0.4, chomage: -0.2 }, note: "La politique industrielle parie sur l'avenir : risquée mais potentiellement gagnante." },
       { label: "Prêt garanti seulement", fx: { croissance: 0.2, integrite: 1 }, note: "Soutenir sans dépenser directement (garantie publique)." },
       { label: "Laisser le privé financer", fx: { croissance: 0.1, chomage: 0.1 }, note: "Le non-interventionnisme laisse le risque et les gains au marché." },
     ] },
@@ -1848,7 +1848,7 @@ function ending(ind, sc) {
   if (ind.popularite >= 48 && sc.total >= 62) return { key: "triomphe", title: tr("Réélu·e triomphalement"), icon: "crown", color: "var(--c-social)",
     text: tr("Comptes tenus, pays apaisé : les électeurs vous renouvellent largement leur confiance. Un quinquennat de référence.") };
   // La réélection exige AUSSI un bilan minimal : la seule popularité ne suffit pas.
-  if (ind.popularite >= 38 && sc.total >= 40) return { key: "reelu", title: tr("Réélu·e"), icon: "confetti", color: "var(--c-opport)",
+  if (ind.popularite >= 38 && sc.total >= 40) return { key: "reelu", title: tr("Réélu·e"), icon: "award", color: "var(--c-opport)",
     text: tr("Un bilan contrasté, mais suffisant pour l'emporter au second tour. Gouverner, c'est arbitrer.") };
   if (sc.total < 40 && ind.popularite >= 45) return { key: "battu", title: tr("Battu·e malgré votre popularité"), icon: "mood-sad", color: "var(--c-intl)",
     text: tr("Vous étiez apprécié·e, mais votre bilan (dette, déficit, emploi) était trop faible : les électeurs ont voulu du concret. L'immobilisme ne paie pas.") };
@@ -2019,8 +2019,8 @@ function IndicatorChip({ m, ind, prev, open, onToggle, mobile }) {
       <span aria-hidden="true" style={{ position: "absolute", left: 0, top: 0, bottom: 0, width: 3, background: col }} />
       <span style={{ display: "flex", alignItems: "center", gap: 3, color: C.sub, fontSize: mobile ? 10.5 : 12, lineHeight: 1.15, minWidth: 0 }}>
         {!mobile && <Icon n={m.icon.replace("ti-", "")} size={12} />}
-        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1 }}>{m.label}</span>
-        <Icon n="help-circle" size={11} color={open ? C.gold : C.dim} />
+        <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap", flex: 1, fontSize: mobile && String(m.label).length > 11 ? 9.5 : undefined }}>{m.label}</span>
+        {!mobile && <Icon n="help-circle" size={11} color={open ? C.gold : C.dim} />}
       </span>
       <span style={{ display: "flex", alignItems: "center", gap: 6, flexWrap: "wrap" }}>
         <span style={{ color: col, fontFamily: "monospace", fontSize: mobile ? 24 : 30, fontWeight: 700, lineHeight: 1, letterSpacing: "-.02em" }}>{m.fmt(v)}<span style={{ fontSize: mobile ? 12 : 14, color: C.dim, fontWeight: 500, marginLeft: 1 }}>{m.unit}</span></span>
@@ -2158,7 +2158,7 @@ function SoutienLink({ style }) {
   return (
     <div data-soutien="1" style={{ textAlign: "center", ...style }}>
       <a href={KOFI_URL} target="_blank" rel="noopener noreferrer" style={{ display: "inline-flex", alignItems: "center", gap: 7, padding: "9px 18px", borderRadius: 999, border: `1px solid ${C.gold}`, color: C.gold, fontSize: 13.5, fontWeight: 500, textDecoration: "none" }}>
-        <span aria-hidden="true">☕</span>{tr("Soutenir Quinquennat")}
+        <Icon n="gift" size={15} />{tr("Soutenir Quinquennat")}
       </a>
       <div style={{ fontSize: 11.5, color: C.dim, marginTop: 6 }}>{tr("Jeu gratuit, sans publicité. Un don aide à le faire vivre.")}</div>
     </div>
@@ -2177,14 +2177,18 @@ function Home({ onPickEra, onResume, onLeaderboard, onTrophies, onAbout, onTeach
           <div style={{ width: 54, height: 1, background: "#f4c64a", margin: "12px auto" }} />
           <div style={{ fontSize: 15, color: "#cfd6e6" }}>{tr("Une lumière reste allumée. C'est la vôtre.")}</div>
           <div style={{ fontSize: 14, color: "#f4c64a", marginTop: 8, fontFamily: "Fraunces,serif", fontStyle: "italic" }}>{tr("Auriez-vous fait mieux qu'eux ?")}</div>
+          <button data-jouer="1" onClick={() => document.getElementById("choisir")?.scrollIntoView({ behavior: "smooth", block: "start" })}
+            style={{ marginTop: 14, display: "inline-flex", alignItems: "center", gap: 8, background: "#f4c64a", color: "#1a1a2a", border: "none", borderRadius: 10, padding: "10px 20px", fontSize: 15, fontWeight: 700, cursor: "pointer", textShadow: "none" }}>
+            <Icon n="player-play" size={14} /> {tr("Jouer")}
+          </button>
         </div>
         <React.Suspense fallback={<div style={{ aspectRatio: "16 / 9" }} />}>
-          <ElyseePixel style={{ display: "block", width: "100%", aspectRatio: "16 / 9" }} />
+          <ElyseePixel style={{ display: "block", width: "100%", maxWidth: 820, margin: "0 auto", aspectRatio: "16 / 9" }} />
         </React.Suspense>
         <div style={{ position: "absolute", inset: 0, boxShadow: "inset 0 0 80px rgba(0,0,0,.7)", pointerEvents: "none" }} />
       </div>
 
-      <div style={{ marginTop: 22, background: C.card2, border: `1px solid ${C.line}`, borderRadius: 14, padding: 14 }}>
+      <div id="choisir" style={{ marginTop: 22, background: C.card2, border: `1px solid ${C.line}`, borderRadius: 14, padding: 14, scrollMarginTop: 12 }}>
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", flexWrap: "wrap", gap: 8, marginBottom: 10 }}>
           <span style={{ color: C.ink, fontSize: 20, fontWeight: 600, fontFamily: "Fraunces,serif" }}>{tr("En classe ou entre amis ?")}</span>
           <span style={{ color: C.dim, fontSize: 12.5 }}>{tr("Entrez votre code commun")}</span>
@@ -2393,7 +2397,7 @@ function EraSetup({ eraId, lockedCode, onStart, onSkipConseil, onBack }) {
 
       {imposed && imposed !== eraId && <div style={{ margin: "18px 0 0", fontSize: 12.5, color: C.gold, display: "flex", gap: 6 }}><Icon n="info-circle" size={14} />{tr("Ce code impose l'époque «")} {e.president} {e.debut} {tr("» : c'est celle que vous allez jouer.")}</div>}
       {lockedCode
-        ? <div data-class-note="1" style={{ fontSize: 12.5, color: C.dim, margin: "22px 0 18px", display: "flex", alignItems: "center", gap: 6 }}><Icon n="users-group" size={15} color={C.gold} />{tr("Groupe")} <b style={{ color: C.sub }}>{lockedCode}</b> {tr(": tout le groupe joue cette époque avec les mêmes imprévus.")}</div>
+        ? <div data-class-note="1" style={{ fontSize: 12.5, color: C.dim, margin: "22px 0 18px", display: "flex", alignItems: "center", gap: 6 }}><Icon n="users-group" size={15} color={C.gold} />{tr("Groupe")} <b style={{ color: C.sub }}>{codeLabel(lockedCode)}</b> {tr(": tout le groupe joue cette époque avec les mêmes imprévus.")}</div>
         : <div style={{ height: 18 }} />}
 
       <div style={{ display: "flex", gap: 10, flexWrap: "wrap", alignItems: "center" }}>
@@ -2521,6 +2525,7 @@ function ChainHeritage({ chain }) {
 
 function Mission({ team, doctrine, onGo, chain = null, defi = null }) {
   const [infoChiffres, setInfoChiffres] = useState(false);
+  const mobile = useIsMobile();
   return (
     <div>
       <ScreenTitle icon="target-arrow" title={tr("Votre mission")} sub={team + (chain ? tr(" · {a}ᵉ mandat", { a: chain.n }) : "")} />
@@ -2533,7 +2538,7 @@ function Mission({ team, doctrine, onGo, chain = null, defi = null }) {
         </p>
       </div>
       {chain && <ChainHeritage chain={chain} />}
-      <div style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 14, marginBottom: 18 }}>
+      <div style={{ display: "grid", gridTemplateColumns: mobile ? "1fr" : "1fr 1fr", gap: 14, marginBottom: 18 }}>
         <div style={{ background: C.card, border: `1px solid ${C.line}`, borderRadius: 14, padding: 18 }}>
           <div style={{ display: "flex", alignItems: "center", gap: 7, color: C.gold, fontSize: 14, fontWeight: 500, marginBottom: 10 }}><Icon n="target" size={18} /> {tr("Vos objectifs")}</div>
           {getObjectifs().map((o) => (
@@ -2894,7 +2899,7 @@ function BudgetGuide({ steps, tab, setTab, note, onValidate, compact }) {
   return (
     <div style={{ background: C.card2, border: `2px solid ${C.gold}`, borderRadius: 14, padding: "14px 16px", marginBottom: 12, boxShadow: `0 0 0 4px ${al(C.gold, "1A")}` }}>
       <button onClick={() => setOpen(!open)} style={{ width: "100%", background: "none", border: "none", cursor: "pointer", display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, padding: 0, minHeight: 32, touchAction: "manipulation" }}>
-        <span style={{ color: C.gold, fontSize: 18, fontWeight: 600, fontFamily: "Fraunces,serif" }}>{tr("🧭 Votre mission, pas à pas")}</span>
+        <span style={{ color: C.gold, fontSize: 18, fontWeight: 600, fontFamily: "Fraunces,serif" }}><Icon n="map-pin" size={16} /> {tr("Votre mission, pas à pas")}</span>
         <span style={{ color: C.dim, fontSize: 12 }}>{done}/{steps.length} {open ? "▴" : "▾"}</span>
       </button>
       <Collapse open={open}>
@@ -2908,7 +2913,7 @@ function BudgetGuide({ steps, tab, setTab, note, onValidate, compact }) {
             {st.go && st.go.tab !== tab && (
               <button onClick={() => setTab(st.go.tab)} style={{ marginTop: 10, background: C.goldFill, color: "var(--on-accent)", border: "none", borderRadius: 9, padding: "10px 16px", fontSize: 14, fontWeight: 700, cursor: "pointer", minHeight: 42, touchAction: "manipulation" }}>{st.go.label} →</button>
             )}
-            {st.go && st.go.tab === tab && <div style={{ marginTop: 8, color: C.gold, fontSize: 13.5, fontWeight: 600 }}>{tr("👇 Les leviers sont juste en dessous.")}</div>}
+            {st.go && st.go.tab === tab && <div style={{ marginTop: 8, color: C.gold, fontSize: 13.5, fontWeight: 600 }}>{tr("Les leviers sont juste en dessous.")} ↓</div>}
             {!st.go && onValidate && (
               <button onClick={onValidate} className="qhint" style={{ marginTop: 10, background: C.goldFill, color: "var(--on-accent)", border: "none", borderRadius: 9, padding: "10px 16px", fontSize: 14, fontWeight: 700, cursor: "pointer", minHeight: 42, touchAction: "manipulation" }}>{st.cta} →</button>
             )}
@@ -2990,7 +2995,7 @@ function BudgetScreen({ year, indPrev, baseLevels, levels, setLevels, doctrine, 
       {/* Barre de résultat en direct : reste visible pendant le défilement */}
       <div style={{ position: "sticky", top: isMobile ? 56 : 0, zIndex: 20, marginBottom: 10, padding: "8px 10px", background: C.card2, border: `1px solid ${C.line}`, borderRadius: 10, boxShadow: "0 6px 16px rgba(0,0,0,.28)" }}>
         {guided && !isMobile && (() => { const i = Math.max(0, guideSteps.findIndex((g) => !g.done)); return (
-          <div style={{ marginBottom: 6, paddingBottom: 6, borderBottom: `1px solid ${C.line}`, color: C.gold, fontSize: 13.5, fontWeight: 700 }}>{tr("👉 Étape")} {i + 1}/{guideSteps.length}{LANG === "fr" ? " : " : ": "}{guideSteps[i].title}</div>
+          <div style={{ marginBottom: 6, paddingBottom: 6, borderBottom: `1px solid ${C.line}`, color: C.gold, fontSize: 13.5, fontWeight: 700 }}><Icon n="pointer" size={13} /> {tr("Étape")} {i + 1}/{guideSteps.length}{LANG === "fr" ? " : " : ": "}{guideSteps[i].title}</div>
         ); })()}
         <div style={{ display: "flex", alignItems: "center", gap: 10, flexWrap: "wrap" }}>
           <div style={{ flex: "1 1 160px", minWidth: 0 }}>
@@ -3018,7 +3023,7 @@ function BudgetScreen({ year, indPrev, baseLevels, levels, setLevels, doctrine, 
         <figcaption style={{ fontSize: 12, marginTop: 5, lineHeight: 1.4 }}>
           <div style={{ display: "flex", justifyContent: "space-between", fontWeight: 600, whiteSpace: "nowrap" }}><span style={{ color: C.mint }}>◀ {tr("Recettes")}</span><span style={{ color: C.coral }}>{tr("Dépenses")} ▶</span></div>
           <div style={{ color: C.sub, textAlign: "center", marginTop: 2 }}>
-            {soldeTotal < -3.2 ? tr("Déficit au-delà de 3 % : la balance penche côté dépenses.") : soldeTotal > -2.8 ? tr("Déficit sous 3 % : la balance penche côté recettes.") : tr("Déficit à 3 % : la balance est à l'équilibre.")}
+            {soldeTotal < -3.2 ? tr("Les dépenses pèsent nettement plus lourd que les recettes : déficit au-delà de 3 %.") : soldeTotal > -2.8 ? tr("Les recettes couvrent presque toutes les dépenses : déficit sous 3 %.") : tr("Déficit autour de 3 % : pile à la limite européenne.")}
             {Math.abs(dSolde) >= 0.05 && <> {tr(dSolde > 0 ? "Vos choix le réduisent de {a} pt" : "Vos choix le creusent de {a} pt", { a: fmt(Math.abs(dSolde), 1) })}{moodNow > 1.5 ? tr(" ; la foule applaudit.") : moodNow < -1.5 ? tr(" ; la foule proteste.") : "."}</>}
           </div>
         </figcaption>
@@ -3270,7 +3275,7 @@ function LeverRow({ lever, level, baseLevel, onChange, verbose = false, pulse = 
           <span style={{ fontSize: 10, color: C.dim, whiteSpace: "nowrap" }}>{eqHab(dEur)}</span>
         </div>
       )}
-      {!changed && <div style={{ fontSize: 10.5, color: C.dim, paddingLeft: 25, marginTop: 2 }}>{lever.hint}</div>}
+      {!changed && <div style={{ fontSize: 12.5, lineHeight: 1.45, color: C.sub, paddingLeft: 25, marginTop: 3 }}>{lever.hint}</div>}
       {/* Mode conseil : message d'impact dans un cadre jaune TRÈS visible */}
       {verbose && changed && EXPLAIN[lever.id] && (
         <div style={{ display: "flex", gap: 8, alignItems: "flex-start", fontSize: 12.5, color: "#3A2E0A", lineHeight: 1.45, background: C.goldFill, border: `2px solid ${C.gold}`, borderRadius: 10, padding: "8px 11px", margin: "6px 0 2px 25px" }}>
@@ -3828,8 +3833,9 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
           </div>
         );
       })()}
+      {!chute && <div data-bandeau="1" style={{ display: "grid", gap: 8, background: C.card, border: `1px solid ${al(C.gold, "55")}`, borderRadius: 10, padding: "10px 12px", marginBottom: 10 }}>
       {(() => { const miss = chute ? [] : getObjectifs().filter((o) => !o.ok(ind)); return miss.length > 0 && (
-        <div data-objectifs-manques="1" style={{ display: "flex", gap: 8, alignItems: "flex-start", background: al(C.gold, "1A"), border: `1px solid ${al(C.gold, "66")}`, borderRadius: 10, padding: "9px 12px", color: C.ink, fontSize: 13.5, lineHeight: 1.45, marginBottom: 10 }}>
+        <div data-objectifs-manques="1" style={{ display: "flex", gap: 8, alignItems: "flex-start", color: C.ink, fontSize: 13, lineHeight: 1.45, paddingBottom: 8, borderBottom: `1px solid ${C.line}` }}>
           <Icon n="target" size={18} color={C.gold} style={{ marginTop: 1, flexShrink: 0 }} />
           <span><b style={{ fontWeight: 600 }}>{tr(miss.length > 1 ? "Lettre de mission : {a} objectifs ne sont pas tenus pour l'instant." : "Lettre de mission : 1 objectif n'est pas tenu pour l'instant.", { a: miss.length })}</b> {miss.map((o) => { const v = o.key === "solde" ? -(ind[o.key] ?? 0) : ind[o.key] ?? 0; let dec = o.key === "dette" ? 0 : 1;
             while (dec < 2 && o.seuil != null && fmt(v, dec) === fmt(o.seuil, dec)) dec++;   // ne jamais afficher la valeur du seuil pour un objectif manqué
@@ -3843,7 +3849,7 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
         const autres = (lsGet(lbKey(ctx.code, ctx.level)) || []).filter((x) => x.team !== ctx.team).length;
         const defi = defiDuCode(ctx.code), defiOk = defi && defi.ok({ ind, levels: ctx.levels || {}, history: history || [] }, ending(ind, scoreBreakdown(ind)));
         return (
-          <div data-course="1" style={{ display: "flex", gap: 8, alignItems: "flex-start", background: C.card, border: `1px solid ${C.line}`, borderRadius: 10, padding: "9px 12px", color: C.sub, fontSize: 13, lineHeight: 1.5, marginBottom: 10 }}>
+          <div data-course="1" style={{ display: "flex", gap: 8, alignItems: "flex-start", color: C.sub, fontSize: 13, lineHeight: 1.5 }}>
             <Icon n="trophy" size={17} color={C.gold} style={{ flexShrink: 0, marginTop: 1 }} />
             <span>{tr("Si le mandat s'arrêtait là : {a} points.", { a: now })}
               {rec != null && " " + (now > rec ? tr("Au-dessus de votre record ({a}) !", { a: fmt(rec, 0) }) : tr("Votre record : {a}.", { a: fmt(rec, 0) }))}
@@ -3852,6 +3858,7 @@ function YearSummary({ year, indBefore, ind, flags, chute, onNext, onTable, onSq
           </div>
         );
       })()}
+      </div>}
       <BilanCards ind={ind} indBefore={indBefore} blocks={blocks} />
 
       {tip && year < YEARS && (
@@ -4186,7 +4193,7 @@ function RecordLine({ record }) {
       <Icon n="trophy" size={17} color={nouveau ? C.mint : C.gold} />
       <span>{record.prev == null ? tr("Premier mandat sur cette époque : votre record est fixé à {a}.", { a: fmt(record.now, 0) })
         : nouveau ? tr("Nouveau record personnel : {a} (ancien : {b}) !", { a: fmt(record.now, 0), b: fmt(record.prev, 0) })
-        : tr("Votre record sur cette époque : {a}. Encore {b} points pour le battre.", { a: fmt(record.prev, 0), b: fmt(record.prev - record.now + 1, 0) })}</span>
+        : tr(record.prev - record.now + 1 > 1 ? "Votre record sur cette époque : {a}. Encore {b} points pour le battre." : "Votre record sur cette époque : {a}. Encore 1 point pour le battre.", { a: fmt(record.prev, 0), b: fmt(record.prev - record.now + 1, 0) })}</span>
     </div>
   );
 }
@@ -4604,7 +4611,7 @@ export default function App() {
         style={{ position: "absolute", top: 12, right: 12, zIndex: 40, width: 38, height: 38, borderRadius: 10, cursor: "pointer", background: C.card, border: `1px solid ${C.line}`, color: C.gold, display: "flex", alignItems: "center", justifyContent: "center" }}>
         <span aria-hidden="true" style={{ fontSize: 20, lineHeight: 1 }}>{theme === "light" ? "☾" : "☀"}</span>
       </button>
-      <div key={lang} style={{ maxWidth: ["home", "mission", "era"].includes(screen) ? 1040 : 760, margin: "0 auto", padding: ["home", "mission", "era"].includes(screen) ? "40px 24px 48px" : "18px 16px 40px" }}>
+      <div key={lang} style={{ maxWidth: ["home", "mission", "era"].includes(screen) ? 1040 : 880, margin: "0 auto", padding: ["home", "mission", "era"].includes(screen) ? "40px 24px 48px" : "18px 16px 40px" }}>
         {conseil && ["conseil_budget", "conseil_events"].includes(screen) && (
           <Dashboard key={screen} fold={screen === "conseil_budget"} ind={conseil.ind} sub={tr("Les chiffres clés de la France au début de l'année : économie, société, vie politique. Touchez un indicateur pour comprendre ce qu'il mesure.")}
             badge={<div style={{ display: "inline-flex", alignItems: "center", gap: 6, background: al(C.gold, "22"), color: C.gold, fontSize: 11, fontWeight: 600, padding: "3px 10px", borderRadius: 20, marginBottom: 10 }}><Icon n="user-star" size={13} /> {tr("Année conseil — ne compte pas")}</div>} />

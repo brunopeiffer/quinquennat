@@ -2113,5 +2113,12 @@ export default {
  "réussi pour l'instant ✓": "achieved so far ✓",
  "pas encore atteint.": "not achieved yet.",
  "Une entreprise nationale peut devenir leader mondial de son secteur si l'État investit.": "A national company could become a world leader in its sector if the State invests.",
- "Aides & minima sociaux (allocations, aides au logement…)": "Welfare & minimum income (benefits, housing aid…)"
+ "Aides & minima sociaux (allocations, aides au logement…)": "Welfare & minimum income (benefits, housing aid…)",
+ "Votre mission, pas à pas": "Your mission, step by step",
+ "Les leviers sont juste en dessous.": "The levers are just below.",
+ "Jouer": "Play",
+ "Votre record sur cette époque : {a}. Encore 1 point pour le battre.": "Your record for this era: {a}. 1 more point to beat it.",
+ "Les dépenses pèsent nettement plus lourd que les recettes : déficit au-delà de 3 %.": "Spending clearly outweighs revenue: deficit above 3%.",
+ "Les recettes couvrent presque toutes les dépenses : déficit sous 3 %.": "Revenue covers almost all spending: deficit below 3%.",
+ "Déficit autour de 3 % : pile à la limite européenne.": "Deficit around 3%: right at the European limit."
 };

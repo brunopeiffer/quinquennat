@@ -3,8 +3,8 @@ import { kit, useScene } from "./pixel.js";
 
 /* Vignette animée (pixel art 64 x 64) d'un imprévu, selon son type (TYPES dans App.jsx). */
 const S = 64;
-// police 3 x 5, seulement les lettres des pancartes « NON » et « SMIC »
-const F = { N: "110101101101101", O: "010101101101010", S: "011100010001110", M: "101111111101101", I: "111010010010111", C: "011100100100011" };
+// police 3 x 5 des pancartes (le « ! » sert à toutes les causes : grève, pauvreté, salaires…)
+const F = { "!": "010010010000010", N: "110101101101101", O: "010101101101010", S: "011100010001110", M: "101111111101101", I: "111010010010111", C: "011100100100011" };
 
 function makeVignette(g, type) {
   const { R, disk, line } = kit(g);
@@ -39,7 +39,7 @@ function makeVignette(g, type) {
     social: (t) => {
       R(0, 0, 64, 64, "#3a2f5a"); R(0, 50, 64, 14, "#2a2440");
       const ms = [{ shirt: "#d9534f", skin: "#f1c9a5", hair: "#2a1c14" }, { shirt: "#4f7fc4", skin: "#d9a06b", hair: "#5b3a22" }, { shirt: "#f0c04a", skin: "#a8714a", hair: "#c9a25a" }];
-      [[8, "NON"], [28, "SMIC"], [48, ""]].forEach(([x, s], i) => {
+      [[8, "!"], [28, "!!"], [48, ""]].forEach(([x, s], i) => {
         const f = Math.floor(t * 5 + i) % 2; person(x, 52 - (f ? 0 : 1), f, ms[i]);
         if (s) { R(x + 5, 30, 1, 12, "#8a6a44"); const bw = s.length * 4 + 3; R(x + 5 - bw / 2, 22, bw, 9, "#f2efe6"); text(s, Math.round(x + 7 - bw / 2), 24, "#c0392b"); }
       });
